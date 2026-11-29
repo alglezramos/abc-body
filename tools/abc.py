@@ -2,7 +2,7 @@
 import json, re, hashlib, pathlib
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-INDEX = RAIZ / "index.html"
+INDEX = RAIZ / "abc-human" / "index.html"
 _DATASET = re.compile(r'(<script id="dataset" type="application/json">)(.*?)(</script>)', re.S)
 _META = re.compile(r'(<script id="curriculum-meta" type="application/json">)(.*?)(</script>)', re.S)
 

@@ -1,3 +1,16 @@
+# Cazadora de METs (app principal)
+
+Desde 2026-11-29 la app publicada en la raíz (`index.html`) es **Cazadora de METs**: juego escolar de recreo donde el docente registra por grupo, cada niño tiene su avatar de un animal de Costa Rica y la mascota del grupo avanza por un sendero que se ilumina en silencio. Valores METy del Compendio juvenil 2018 y reglas de Aethlos MET (moderado desde 4 METy, vigoroso desde 6, meta OMS de 60 min/día).
+
+- Abrir `index.html` en el navegador; no requiere servidor. Trae un grupo de ejemplo con datos ficticios.
+- Datos solo en el navegador (localStorage) por ahora.
+
+## ABC Human (versión anterior)
+
+La app ABC Human V19 se conservó completa en `abc-human/` (mismos archivos, rutas relativas intactas). `tools/abc.py` ahora apunta a `abc-human/index.html`, así que el validador sigue funcionando. Los workflows antiguos de V18.x que editan `index.html` en la raíz ya no aplican a ABC Human.
+
+---
+
 # ABC BODY LOCAL V18 — Fases 1, 2 y 3 (auditoría y pruebas)
 
 ## Alcance confirmado
