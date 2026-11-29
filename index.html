@@ -51,6 +51,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .note{font-size:13px;color:var(--soft);margin-top:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.who{display:flex;align-items:center;gap:8px;margin:0 0 12px;flex-wrap:wrap}.who label{margin:0;font-weight:700}.who select{width:auto;max-width:100%;background:#fff;color:#151a3d;border:0}
+.ctx select{width:auto;max-width:100%}
+.node{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}.leaf{border-top:1px solid var(--line);padding:8px 0 0;margin-top:8px}
+.avbtn{background:transparent;padding:0;border-radius:50%;min-height:0}
+.avgrid button[aria-current=true]{border-color:var(--sun);background:var(--panel)}
+[hidden]{display:none!important}
 @keyframes glow{from{opacity:.35}to{opacity:1}}
 .lit{animation:glow 1.2s ease-out}
 @media(prefers-reduced-motion:reduce){.lit{animation:none}.toast{transition:none}}
@@ -61,22 +68,29 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 <body>
 <header>
   <h1>Cazadora de METs</h1>
-  <p>El grupo juega, el docente registra en un minuto y el sendero se ilumina en silencio. Valores METy del Compendio juvenil 2018, reglas de Aethlos MET.</p>
+  <p>Cada niño tiene su perfil, pertenece a un grupo y cada grupo a una escuela o colegio. El docente registra el recreo en un minuto y el sendero se ilumina en silencio.</p>
+  <div class="who"><label for="uSel">Entrar como</label><select id="uSel"></select></div>
   <nav id="tabs">
     <a href="#registrar">Registrar recreo</a>
     <a href="#semana">Semana y mapa</a>
+    <a href="#perfiles">Perfiles</a>
+    <a href="#centros">Escuelas y grupos</a>
     <a href="#observar">Observación</a>
     <a href="#catalogo">Catálogo</a>
-    <a href="#grupos">Grupos</a>
     <a href="#exportar">Exportar</a>
+    <a href="#usuarios">Usuarios</a>
   </nav>
 </header>
 <main>
+<div class="row ctx" style="margin-bottom:16px">
+  <label for="cSchool" class="sr">Escuela o colegio</label><select id="cSchool" aria-label="Escuela o colegio"></select>
+  <label for="cGroup" class="sr">Grupo</label><select id="cGroup" aria-label="Grupo"></select>
+</div>
+
 <section id="v-registrar">
   <div class="grid">
     <form class="card" id="fReg">
       <h2>Registrar recreo</h2>
-      <label for="rGroup">Grupo</label><select id="rGroup"></select>
       <label for="rDate">Fecha</label><input id="rDate" type="date" required>
       <label for="rGame">Juego</label><select id="rGame"></select>
       <div id="rGameInfo" class="muted"></div>
@@ -95,9 +109,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 </section>
 
 <section id="v-semana" hidden>
-  <div class="row" style="justify-content:space-between;margin-bottom:12px">
-    <div class="row"><select id="wGroup" aria-label="Grupo" style="width:auto"></select></div>
-    <div class="row"><button class="ghost" id="wPrev" aria-label="Semana anterior">‹</button><strong id="wLabel"></strong><button class="ghost" id="wNext" aria-label="Semana siguiente">›</button></div>
+  <div class="row" style="justify-content:flex-end;margin-bottom:12px">
+    <button class="ghost" id="wPrev" aria-label="Semana anterior">‹</button><strong id="wLabel"></strong><button class="ghost" id="wNext" aria-label="Semana siguiente">›</button>
   </div>
   <div class="grid">
     <div class="card">
@@ -109,27 +122,95 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
       <div class="muted">Minutos activos promedio por niño y día</div>
       <div class="big" id="kAvg">0</div>
       <div class="bar" style="margin:8px 0 4px"><i id="kBar"></i></div>
-      <div class="muted" id="kVs"></div>
+      <div class="muted">de 60 minutos diarios recomendados por la OMS (promedio de 7 días)</div>
       <p id="kState" style="font-weight:700"></p>
       <table><tbody id="kStats"></tbody></table>
       <h3 style="margin-top:18px">Por día</h3>
       <div id="kDays"></div>
     </div>
   </div>
-  <details class="card" style="margin-top:20px">
-    <summary style="font-weight:700;cursor:pointer;min-height:44px">Detalle por niño (solo docente)</summary>
-    <p class="muted">No se muestra a los niños ni fuera del aula. Fuera del aula solo se usan cifras de grupo, y un grupo de menos de 5 niños no se publica.</p>
-    <div class="scroll"><table class="stack" id="tKids"><thead><tr><th>Niño</th><th class="n">Recreos</th><th class="n">Min activos</th><th class="n">METy-h</th></tr></thead><tbody></tbody></table></div>
-  </details>
-  <p class="note">Estimaciones a partir de valores promedio del compendio, no diagnósticos médicos. Cortes juveniles provisionales: moderado desde 4 METy, vigoroso desde 6. En menores el vigoroso no cuenta doble. Los días sin dato cuentan 0 hasta completar la semana.</p>
+  <p class="note">Estimaciones a partir de valores promedio del compendio, no diagnósticos médicos. Cada niño usa el METy de su banda de edad. Cortes juveniles provisionales: moderado desde 4 METy, vigoroso desde 6; en menores el vigoroso no cuenta doble. Los días sin dato cuentan 0 hasta completar la semana.</p>
+</section>
+
+<section id="v-perfiles" hidden>
+  <div class="grid">
+    <div class="card">
+      <h2 id="pListTitle">Niños del grupo</h2>
+      <div class="avgrid" id="pList"></div>
+      <h3 style="margin-top:20px">Agregar niño</h3>
+      <form id="fKid" class="row" style="align-items:flex-end">
+        <div style="flex:2 1 160px"><label for="nName">Nombre o código</label><input id="nName" required placeholder="Nombre de pila, sin cédula"></div>
+        <div style="flex:1 1 90px"><label for="nAge">Edad</label><input id="nAge" type="number" min="6" max="17" value="9" required inputmode="numeric"></div>
+        <button type="submit">Agregar</button>
+      </form>
+      <p class="note" id="fKidNote">Solo nombre de pila o código, edad y avatar. Sin cédula, foto ni dirección.</p>
+    </div>
+    <div class="card" id="pCard">
+      <p class="muted" id="pEmpty">Toca un niño para abrir su perfil.</p>
+      <div id="pBody" hidden>
+        <div class="row" style="flex-wrap:nowrap;gap:16px">
+          <button type="button" class="avbtn" id="pAvatar" aria-label="Cambiar avatar"></button>
+          <div><h2 id="pName" style="margin:0"></h2><div class="muted" id="pWhere"></div></div>
+        </div>
+        <div class="muted" style="margin-top:16px">Esta semana: minutos activos promedio por día</div>
+        <div class="big" id="pAvg">0</div>
+        <div class="bar" style="margin:8px 0 4px"><i id="pBar"></i></div>
+        <table><tbody id="pStats"></tbody></table>
+        <h3 style="margin-top:18px">Últimos recreos</h3>
+        <div class="scroll"><table class="stack" id="pHist"><thead><tr><th>Fecha</th><th>Juego</th><th class="n">Min</th><th class="n">METy</th></tr></thead><tbody></tbody></table></div>
+        <details style="margin-top:16px"><summary style="font-weight:700;cursor:pointer;min-height:44px" id="eSum">Editar perfil</summary>
+          <form id="fEdit">
+            <label for="eName">Nombre o código</label><input id="eName" required>
+            <label for="eAge">Edad</label><input id="eAge" type="number" min="6" max="17" required inputmode="numeric">
+            <div id="eStaff"><label for="eGroup">Grupo</label><select id="eGroup"></select></div>
+            <label class="row" style="font-weight:600;gap:8px;flex-wrap:nowrap"><input type="checkbox" id="eConsent" style="width:24px;min-height:24px"> El encargado dio su consentimiento</label>
+            <div class="row" style="margin-top:12px"><button type="submit">Guardar</button><button type="button" class="ghost" id="eOff">Dar de baja</button></div>
+          </form>
+        </details>
+      </div>
+      <p class="note">El perfil individual solo lo ven el profesor, el administrador y los encargados del niño. Fuera del aula se usan cifras de grupo, y un grupo de menos de 5 niños no se publica.</p>
+    </div>
+  </div>
+</section>
+
+<section id="v-centros" hidden>
+  <div class="grid">
+    <div class="card">
+      <h2>Escuelas y colegios</h2>
+      <form id="fSchool">
+        <input type="hidden" id="sId">
+        <label for="sName">Nombre</label><input id="sName" required placeholder="Escuela Los Ángeles">
+        <div class="row" style="align-items:flex-end">
+          <div style="flex:1 1 140px"><label for="sKind">Tipo</label><select id="sKind"><option>Escuela</option><option>Colegio</option></select></div>
+          <div style="flex:2 1 160px"><label for="sCanton">Cantón</label><input id="sCanton" placeholder="Santa Ana"></div>
+        </div>
+        <div class="row" style="margin-top:12px"><button type="submit" id="sSave">Agregar centro</button><button type="button" class="ghost" id="sNew">Nuevo</button></div>
+      </form>
+      <h2 style="margin-top:24px">Grupos</h2>
+      <form id="fGroup">
+        <input type="hidden" id="gId">
+        <label for="gSchool">Escuela o colegio</label><select id="gSchool"></select>
+        <label for="gName">Nombre del grupo</label><input id="gName" required placeholder="4.º A">
+        <label>Mascota del grupo (camina por el sendero)</label>
+        <div class="mascots" id="gMascot"></div>
+        <div class="row" style="margin-top:12px"><button type="submit" id="gSave">Agregar grupo</button><button type="button" class="ghost" id="gNew">Nuevo</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Estructura</h2>
+      <div id="tree"></div>
+      <p class="note" id="sampleNote">Incluye una escuela de ejemplo con datos ficticios para probar la app.</p>
+      <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="xReset">Borrar todo y empezar vacío</button></div>
+      <div id="xConfirm" hidden style="margin-top:10px"><p class="flag">Se borrarán todas las escuelas, grupos, perfiles, recreos y observaciones de este navegador.</p><div class="row"><button type="button" id="xYes">Sí, borrar</button><button type="button" class="ghost" id="xNo">Cancelar</button></div></div>
+    </div>
+  </div>
 </section>
 
 <section id="v-observar" hidden>
   <div class="grid">
     <form class="card" id="fObs">
       <h2>Observación tipo SOPLAY</h2>
-      <p class="muted">Recorre cada zona del patio y cuenta a los niños en un vistazo. Sirve para validar el registro sin sensores.</p>
-      <label for="oGroup">Grupo</label><select id="oGroup"></select>
+      <p class="muted">Recorre cada zona del patio y cuenta a los niños del grupo en un vistazo. Sirve para validar el registro sin sensores.</p>
       <label for="oDate">Fecha</label><input id="oDate" type="date" required>
       <label for="oZone">Zona</label><input id="oZone" list="zones" placeholder="Cancha, zona verde, pasillo…" required>
       <datalist id="zones"><option>Cancha</option><option>Zona verde</option><option>Pasillo</option><option>Juegos infantiles</option></datalist>
@@ -156,27 +237,28 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
   </div>
 </section>
 
-<section id="v-grupos" hidden>
+<section id="v-usuarios" hidden>
   <div class="grid">
-    <form class="card" id="fGroup">
-      <h2 id="gTitle">Nuevo grupo</h2>
-      <input type="hidden" id="gId">
-      <label for="gName">Nombre</label><input id="gName" required placeholder="4.º A">
-      <label for="gBand">Banda de edad</label>
-      <select id="gBand"><option value="0">6–9 años</option><option value="1">10–12 años</option><option value="2">13–15 años</option><option value="3">16–17 años</option></select>
-      <label>Mascota del grupo (camina por el sendero)</label>
-      <div class="mascots" id="gMascot"></div>
-      <label for="gKids">Niños, uno por línea (nombre de pila o código, sin cédula)</label>
-      <textarea id="gKids" required></textarea>
-      <div class="row" style="margin-top:14px"><button type="submit">Guardar grupo</button><button type="button" class="ghost" id="gNew">Nuevo</button></div>
+    <form class="card" id="fUser">
+      <h2 id="uTitle">Nuevo usuario</h2>
+      <input type="hidden" id="uId">
+      <label for="uName">Nombre</label><input id="uName" required placeholder="María Pérez">
+      <label for="uEmail">Correo (opcional, para invitarlo cuando haya inicio de sesión)</label><input id="uEmail" type="email" placeholder="correo@ejemplo.com">
+      <label for="uRole">Rol</label>
+      <select id="uRole"><option value="tutor">Padre, madre o tutor</option><option value="profesor">Profesor</option><option value="director">Director</option><option value="admin">Administrador</option></select>
+      <div id="uScope"></div>
+      <div class="row" style="margin-top:14px"><button type="submit" id="uSave">Agregar usuario</button><button type="button" class="ghost" id="uNew">Nuevo</button><button type="button" class="ghost" id="uDel" hidden>Eliminar</button></div>
     </form>
     <div class="card">
-      <h2>Grupos</h2>
-      <div id="gList"></div>
-      <div id="avBox" hidden><h3 style="margin-top:18px">Avatares de <span id="avName"></span></h3><p class="muted">Cada niño elige su animal. Toca para cambiarlo. Así el grupo se reconoce sin mostrar datos personales.</p><div class="avgrid" id="avGrid"></div></div>
-      <p class="note" id="sampleNote">Incluye un grupo de ejemplo con datos ficticios para probar la app.</p>
-      <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="gReset">Borrar todo y empezar vacío</button></div>
-      <div id="gConfirm" hidden style="margin-top:10px"><p class="flag">Se borrarán todos los grupos, recreos y observaciones de este navegador.</p><div class="row"><button type="button" id="gYes">Sí, borrar</button><button type="button" class="ghost" id="gNo">Cancelar</button></div></div>
+      <h2>Usuarios y permisos</h2>
+      <div id="uList"></div>
+      <table style="margin-top:16px;font-size:14px"><thead><tr><th>Rol</th><th>Qué puede hacer</th></tr></thead><tbody>
+        <tr><td><strong>Administrador</strong></td><td>Todo: centros, grupos, perfiles, usuarios y exportación de toda la app.</td></tr>
+        <tr><td><strong>Director</strong></td><td>Su escuela o colegio: crea grupos, da de alta profesores y tutores, ve el avance de todos los grupos y exporta. No ve perfiles individuales.</td></tr>
+        <tr><td><strong>Profesor</strong></td><td>Sus grupos: registra recreos, crea y edita perfiles de niños, observa y exporta.</td></tr>
+        <tr><td><strong>Padre o tutor</strong></td><td>Solo el perfil de sus hijos: avance semanal, avatar y consentimiento.</td></tr>
+      </tbody></table>
+      <p class="note">Prototipo: «Entrar como» simula el inicio de sesión en este navegador. Para usarlo con varias personas hace falta un servidor con cuentas reales y contraseñas.</p>
     </div>
   </div>
 </section>
@@ -184,13 +266,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 <section id="v-exportar" hidden>
   <div class="card">
     <h2>Exportar para el reporte del piloto</h2>
-    <div class="row"><button type="button" id="xReg">Recreos (CSV)</button><button type="button" class="ghost" id="xObs">Observaciones (CSV)</button><button type="button" class="ghost" id="xCopy">Copiar</button></div>
+    <p class="muted">Una fila por niño y recreo, con escuela y grupo. Los nombres se reemplazan por el código interno del perfil.</p>
+    <div class="row"><button type="button" id="xReg">Recreos por niño (CSV)</button><button type="button" class="ghost" id="xObs">Observaciones (CSV)</button><button type="button" class="ghost" id="xCopy">Copiar</button></div>
     <textarea id="xOut" readonly style="margin-top:12px;min-height:260px;font-size:13px"></textarea>
   </div>
 </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
-
 <script>
 {
 const CAT=[
@@ -218,7 +300,7 @@ const CAT=[
 ].map(([id,name,off,code,v])=>({id,name,off,code,v}));
 const GAME=Object.fromEntries(CAT.map(g=>[g.id,g]));
 const BANDS=['6–9','10–12','13–15','16–17'];
-
+const band=age=>age<=9?0:age<=12?1:age<=15?2:3;
 const AV=[
  ['Tucán','#1d1d24','tucan'],['Rana','#3fbf5f','rana'],['Perezoso','#a07a55','perezoso'],['Jaguar','#f2b33d','jaguar'],
  ['Mono','#7a4b2e','mono'],['Colibrí','#22a39f','colibri'],['Tortuga','#5d9b4a','tortuga'],['Lapa','#e0433a','lapa'],
@@ -242,8 +324,6 @@ function avatar(i,size=32){
   if(k==='pizote')extra='<path d="M10 14 l20 0 l-4 6 l-12 0z" fill="#3d2a18" opacity=".55"/><ellipse cx="20" cy="27" rx="5" ry="4" fill="#f0d2ae"/><circle cx="20" cy="25.5" r="1.8" fill="#151a3d"/>';
   return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 40 40" role="img" aria-label="${name}">${ears}<circle cx="20" cy="20" r="16" fill="${c}"/>${eyes}${extra}</svg>`;
 }
-const avOf=(g,k)=>g.avatars&&Number.isInteger(g.avatars[k])?g.avatars[k]:g.kids.indexOf(k);
-
 const MOD=4,VIG=6,GOAL=60,STONE=10,STONES=42;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -260,71 +340,100 @@ const level=m=>m>=VIG?['Vigoroso','vig']:m>=MOD?['Moderado','mod']:['Ligero','li
 const fmt=(n,d=1)=>n.toLocaleString('es-CR',{maximumFractionDigits:d,minimumFractionDigits:0});
 const uid=()=>Math.random().toString(36).slice(2,10);
 
-const KEY='cazadora-mets-v2';
-let S;
+/* --- datos: escuela > grupo > niño --- */
+const KEY='cazadora-mets-v3',OLD='cazadora-mets-v2';
 function seed(){
-  const kids='Valeria,Mateo,Sofía,Santiago,Camila,Sebastián,Isabella,Thiago,Mariana,Emiliano,Lucía,Gabriel,Daniela,Joaquín,Ximena,Andrés,Abril,Diego,Renata,Tomás,Valentina,Samuel,Emma,Josué'.split(',');
-  const g={id:'ejemplo',name:'4.º A (ejemplo)',band:1,kids,sample:true,mascot:3,avatars:{}};
-  const m=monday(today),plan=[['mejenga',20],['congelados',20],['cuerda',15],['quemado',20],['relevos',20]];
+  const sc={id:'esc-ejemplo',name:'Los Ángeles (ejemplo)',kind:'Escuela',canton:'Santa Ana',sample:true};
+  const g={id:'ejemplo',name:'4.º A',schoolId:sc.id,mascot:3};
+  const names='Valeria,Mateo,Sofía,Santiago,Camila,Sebastián,Isabella,Thiago,Mariana,Emiliano,Lucía,Gabriel,Daniela,Joaquín,Ximena,Andrés,Abril,Diego,Renata,Tomás,Valentina,Samuel,Emma,Josué'.split(',');
+  const kids=names.map((n,i)=>({id:'k'+i,name:n,age:i%3?9:10,avatar:i%AV.length,groupId:g.id,consent:true,active:true}));
+  const byName=n=>kids.find(k=>k.name===n).id;
+  const m=monday(today),plan=[['mejenga',20,[]],['congelados',20,['Tomás']],['cuerda',15,['Abril','Diego']],['quemado',20,['Tomás']],['relevos',20,['Abril']]];
   const entries=[];
-  plan.forEach(([game,min],i)=>{const date=addDays(m,i);if(date<=today)entries.push({id:uid(),group:g.id,date,game,min,absent:i%2?['Tomás']:['Abril','Diego'].slice(0,i%3)})});
-  return {groups:[g],entries,rest:[],obs:entries.slice(0,2).map((e,i)=>({id:uid(),group:g.id,date:e.date,zone:'Cancha',sed:i?9:2,walk:i?7:4,vig:i?6:16}))};
+  plan.forEach(([game,min,ab],i)=>{const date=addDays(m,i);if(date<=today)entries.push({id:uid(),groupId:g.id,date,game,min,absent:ab.map(byName)})});
+  const users=[{id:'u-admin',name:'Administrador',role:'admin',email:''},{id:'u-dir',name:'Directora Laura (ejemplo)',role:'director',schoolId:sc.id},{id:'u-prof',name:'Profesor Carlos (ejemplo)',role:'profesor',groupIds:[g.id]},{id:'u-tutor',name:'María, mamá de Valeria (ejemplo)',role:'tutor',kidIds:['k0']}];
+  return {v:3,users,session:'u-admin',schools:[sc],groups:[g],kids,entries,rest:[],obs:entries.slice(0,2).map((e,i)=>({id:uid(),groupId:g.id,date:e.date,zone:'Cancha',sed:i?9:2,walk:i?7:4,vig:i?6:16}))};
 }
-function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return seed()}
+function migrate(o){
+  const sc={id:uid(),name:'Mi escuela',kind:'Escuela',canton:''},out={v:3,users:[{id:'u-admin',name:'Administrador',role:'admin'}],session:'u-admin',schools:[sc],groups:[],kids:[],entries:[],rest:[],obs:[]};
+  const ages=[8,11,14,16],map={};
+  (o.groups||[]).forEach(g=>{out.groups.push({id:g.id,name:g.name,schoolId:sc.id,mascot:g.mascot??3});map[g.id]={};
+    g.kids.forEach((n,i)=>{const id=uid();map[g.id][n]=id;out.kids.push({id,name:n,age:ages[g.band]||9,avatar:g.avatars&&Number.isInteger(g.avatars[n])?g.avatars[n]:i,groupId:g.id,consent:false,active:true})})});
+  (o.entries||[]).forEach(e=>out.entries.push({id:e.id,groupId:e.group,date:e.date,game:e.game,min:e.min,absent:(e.absent||[]).map(n=>map[e.group]?.[n]).filter(Boolean)}));
+  (o.rest||[]).forEach(r=>out.rest.push({groupId:r.group,date:r.date}));
+  (o.obs||[]).forEach(b=>out.obs.push({...b,groupId:b.group}));
+  return out;
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);const o=localStorage.getItem(OLD);if(o)return migrate(JSON.parse(o))}catch(e){}return seed()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-S=load();
+let S=load();
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),1800)};
-const group=id=>S.groups.find(g=>g.id===id)||S.groups[0];
+const school=id=>S.schools.find(s=>s.id===id);
+const groupOf=id=>S.groups.find(g=>g.id===id);
+const kidOf=id=>S.kids.find(k=>k.id===id);
+const kidsIn=gid=>S.kids.filter(k=>k.groupId===gid&&k.active);
+const ROLE={admin:'Administrador',director:'Director',profesor:'Profesor',tutor:'Padre o tutor'};
+if(!S.users||!S.users.length){S.users=[{id:'u-admin',name:'Administrador',role:'admin'}];S.session='u-admin'}
+const me=()=>S.users.find(u=>u.id===S.session)||S.users.find(u=>u.role==='admin')||S.users[0];
+const role=()=>me()?.role||'admin';
+function scopeGroups(){const u=me();if(!u)return [];if(u.role==='admin')return S.groups;if(u.role==='director')return S.groups.filter(g=>g.schoolId===u.schoolId);if(u.role==='profesor')return S.groups.filter(g=>(u.groupIds||[]).includes(g.id));return S.groups.filter(g=>S.kids.some(k=>k.groupId===g.id&&(u.kidIds||[]).includes(k.id)))}
+function scopeSchools(){const u=me();if(u?.role==='admin')return S.schools;if(u?.role==='director')return S.schools.filter(s=>s.id===u.schoolId);const ids=new Set(scopeGroups().map(g=>g.schoolId));return S.schools.filter(s=>ids.has(s.id))}
+function scopeKids(gid){const u=me(),ks=kidsIn(gid);if(u?.role==='tutor')return ks.filter(k=>(u.kidIds||[]).includes(k.id));if(u?.role==='director')return [];return ks}
+const can={register:()=>['admin','profesor'].includes(role()),week:()=>role()!=='tutor',editKids:()=>['admin','profesor'].includes(role()),centros:()=>['admin','director'].includes(role()),users:()=>['admin','director'].includes(role()),exportar:()=>role()!=='tutor',observe:()=>['admin','profesor'].includes(role())};
+let curSchool=S.schools[0]?.id||'',curGroup=S.groups.find(g=>g.schoolId===curSchool)?.id||'',curKid='';
+const G=()=>groupOf(curGroup);
 
-/* --- cálculo (reglas Aethlos MET para menores) --- */
-function entryCalc(e){
-  const g=group(e.group),gm=GAME[e.game];if(!g||!gm)return null;
-  const mety=gm.v[g.band],present=g.kids.filter(k=>!e.absent.includes(k));
-  const active=mety>=MOD?e.min:0;
-  return {mety,present,active,metyh:mety*e.min/60};
-}
+/* --- cálculo (reglas Aethlos MET para menores, METy por edad de cada niño) --- */
+function kidEntry(k,e){const gm=GAME[e.game];if(!gm||e.absent.includes(k.id))return null;const mety=gm.v[band(k.age)];return {mety,active:mety>=MOD?e.min:0,metyh:mety*e.min/60}}
 function week(gid,start){
-  const g=group(gid),days=Array.from({length:7},(_,i)=>addDays(start,i));
-  const per=Object.fromEntries(g.kids.map(k=>[k,{n:0,act:0,mh:0}]));
-  const dayAct=days.map(()=>0),indicated=new Set();
-  S.entries.filter(e=>e.group===g.id&&e.date>=days[0]&&e.date<=days[6]).forEach(e=>{
-    const c=entryCalc(e);if(!c)return;indicated.add(e.date);
-    c.present.forEach(k=>{if(per[k]){per[k].n++;per[k].act+=c.active;per[k].mh+=c.metyh}});
-    dayAct[days.indexOf(e.date)]+=g.kids.length?c.active*c.present.length/g.kids.length:0;
+  const days=Array.from({length:7},(_,i)=>addDays(start,i)),kids=kidsIn(gid);
+  const per=Object.fromEntries(kids.map(k=>[k.id,{n:0,act:0,mh:0,days:Array(7).fill(0)}]));
+  const indicated=new Set();
+  S.entries.filter(e=>e.groupId===gid&&e.date>=days[0]&&e.date<=days[6]).forEach(e=>{
+    indicated.add(e.date);const di=days.indexOf(e.date);
+    kids.forEach(k=>{const c=kidEntry(k,e);if(!c)return;const p=per[k.id];p.n++;p.act+=c.active;p.mh+=c.metyh;p.days[di]+=c.active});
   });
-  S.rest.filter(r=>r.group===g.id&&days.includes(r.date)).forEach(r=>indicated.add(r.date));
-  const n=g.kids.length||1,tot=Object.values(per).reduce((a,p)=>a+p.act,0),mh=Object.values(per).reduce((a,p)=>a+p.mh,0);
-  const school=days.slice(0,5).filter(d=>indicated.has(d)).length;
-  return {g,days,per,dayAct,indicated:indicated.size,avgDay:tot/n/7,weekPerKid:tot/n,mhPerKid:mh/n,schoolDays:school};
+  S.rest.filter(r=>r.groupId===gid&&days.includes(r.date)).forEach(r=>indicated.add(r.date));
+  const n=kids.length||1,vals=Object.values(per),tot=vals.reduce((a,p)=>a+p.act,0),mh=vals.reduce((a,p)=>a+p.mh,0);
+  const dayAct=days.map((_,i)=>vals.reduce((a,p)=>a+p.days[i],0)/n);
+  return {days,per,dayAct,indicated:indicated.size,avgDay:tot/n/7,weekPerKid:tot/n,mhPerKid:mh/n,schoolDays:days.slice(0,5).filter(d=>indicated.has(d)).length,n:kids.length};
 }
 
-/* --- vistas --- */
-function fillGroups(){
-  for(const id of ['rGroup','wGroup','oGroup']){const s=$(id),v=s.value;s.innerHTML=S.groups.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');if(S.groups.some(g=>g.id===v))s.value=v}
+/* --- contexto escuela/grupo --- */
+function renderCtx(){
+  const ss=scopeSchools();if(!ss.some(s=>s.id===curSchool))curSchool=ss[0]?.id||'';
+  const gs=scopeGroups().filter(g=>g.schoolId===curSchool);
+  if(!gs.some(g=>g.id===curGroup))curGroup=gs[0]?.id||'';
+  $('cSchool').innerHTML=ss.length?ss.map(s=>`<option value="${esc(s.id)}">${esc(s.kind)} ${esc(s.name)}</option>`).join(''):'<option value="">Sin centros</option>';
+  $('cSchool').value=curSchool;
+  $('cGroup').innerHTML=gs.length?gs.map(g=>`<option value="${esc(g.id)}">${esc(g.name)} · ${kidsIn(g.id).length} niños</option>`).join(''):'<option value="">Sin grupos</option>';
+  $('cGroup').value=curGroup;
 }
 let absent=[];
 function renderReg(){
-  const g=group($('rGroup').value);if(!g){$('rKids').innerHTML='<p class="muted">Crea un grupo primero.</p>';return}
-  $('rKids').innerHTML=g.kids.map((k,i)=>`<button type="button" class="kid${absent.includes(k)?' off':''}" data-i="${i}" aria-pressed="${absent.includes(k)?'false':'true'}">${avatar(avOf(g,k),26)}<span>${esc(k)}</span></button>`).join('');
-  $('rCount').textContent=`Jugaron ${g.kids.length-absent.filter(a=>g.kids.includes(a)).length} de ${g.kids.length}`;
-  const gm=GAME[$('rGame').value];if(gm){const m=gm.v[g.band],[l,c]=level(m);$('rGameInfo').innerHTML=`${fmt(m)} METy para ${BANDS[g.band]} años · <span class="pill ${c}">${l}</span> · equivale a ${esc(gm.off)}`}
-  const rec=S.entries.filter(e=>e.group===g.id).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
-  $('tRecent').tBodies[0].innerHTML=rec.length?rec.map(e=>{const c=entryCalc(e);return `<tr><td>${esc(nice(e.date))}</td><td>${esc(GAME[e.game]?.name||e.game)}</td><td class="n">${e.min}</td><td class="n">${c?c.present.length:'–'}</td><td><button type="button" class="ghost" data-del="${esc(e.id)}" aria-label="Borrar registro">Borrar</button></td></tr>`}).join(''):'<tr><td colspan="5" class="muted">Aún no hay recreos registrados.</td></tr>';
+  const g=G(),kids=g?kidsIn(g.id):[];
+  $('rKids').innerHTML=!g?'<p class="muted">Crea una escuela y un grupo en «Escuelas y grupos».</p>':kids.length?kids.map(k=>`<button type="button" class="kid${absent.includes(k.id)?' off':''}" data-id="${esc(k.id)}" aria-pressed="${absent.includes(k.id)?'false':'true'}">${avatar(k.avatar,26)}<span>${esc(k.name)}</span></button>`).join(''):'<p class="muted">Este grupo no tiene niños. Agrégalos en «Perfiles».</p>';
+  $('rCount').textContent=kids.length?`Jugaron ${kids.length-absent.filter(a=>kids.some(k=>k.id===a)).length} de ${kids.length}`:'';
+  const gm=GAME[$('rGame').value];
+  if(gm){const bs=[...new Set(kids.map(k=>band(k.age)))].sort();$('rGameInfo').innerHTML=(bs.length?bs:[0]).map(b=>{const m=gm.v[b],[l,c]=level(m);return `${fmt(m)} METy (${BANDS[b]}) <span class="pill ${c}">${l}</span>`}).join(' · ')+` · equivale a ${esc(gm.off)}`}
+  const rec=g?S.entries.filter(e=>e.groupId===g.id).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8):[];
+  $('tRecent').tBodies[0].innerHTML=rec.length?rec.map(e=>`<tr><td>${esc(nice(e.date))}</td><td>${esc(GAME[e.game]?.name||e.game)}</td><td class="n">${e.min}</td><td class="n">${kids.filter(k=>!e.absent.includes(k.id)).length}</td><td><button type="button" class="ghost" data-del="${esc(e.id)}" aria-label="Borrar registro">Borrar</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">Aún no hay recreos registrados.</td></tr>';
 }
-let wStart=monday(today);
+let wStart=monday(today),lastLit=-1;
 function renderWeek(){
-  const g=group($('wGroup').value);if(!g)return;
-  const w=week(g.id,wStart);
+  const g=G();if(!g){$('mapTitle').textContent='Sin grupo';$('map').innerHTML='';return}
+  const w=week(g.id,wStart),sc=school(g.schoolId);
   $('wLabel').textContent=`${nice(w.days[0])} – ${nice(w.days[6])}`;
   $('mapTitle').textContent=`El sendero de ${g.name}`;
   const lit=Math.min(STONES,Math.floor(w.weekPerKid/STONE));
-  drawMap(lit);
+  drawMap(lit,g);
   $('kAvg').textContent=fmt(w.avgDay,0);
   $('kBar').style.width=Math.min(100,w.avgDay/GOAL*100)+'%';
-  $('kVs').textContent=`de ${GOAL} minutos diarios recomendados por la OMS (promedio de 7 días)`;
   $('kState').textContent=w.indicated<7?`Provisional (${w.indicated} de 7 días)`:'Semana completa';
   const perSchool=w.schoolDays?w.weekPerKid/w.schoolDays:0;
   $('kStats').innerHTML=[
+    ['Centro',`${esc(sc?.kind||'')} ${esc(sc?.name||'')}`],
+    ['Niños con perfil activo',w.n+(w.n<5?' · no se publica fuera del aula':'')],
     ['Minutos activos por niño en la semana',fmt(w.weekPerKid,0)],
     ['Aporte del recreo por día escolar registrado',`${fmt(perSchool,0)} min · ${fmt(perSchool/GOAL*100,0)} % de la meta diaria`],
     ['METy-h por niño en la semana',fmt(w.mhPerKid)],
@@ -332,79 +441,148 @@ function renderWeek(){
   ].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
   const max=Math.max(40,...w.dayAct);
   $('kDays').innerHTML=w.days.map((d,i)=>`<div class="row" style="flex-wrap:nowrap;margin:4px 0"><span style="width:3em" class="muted">${DOW[i]}</span><div class="bar" style="flex:1"><i style="width:${w.dayAct[i]/max*100}%"></i></div><span style="width:4.5em;text-align:right;white-space:nowrap">${fmt(w.dayAct[i],0)} min</span></div>`).join('');
-  $('tKids').tBodies[0].innerHTML=g.kids.map(k=>{const p=w.per[k];return `<tr><td><span class="row" style="gap:8px;flex-wrap:nowrap">${avatar(avOf(g,k),28)}${esc(k)}</span></td><td class="n">${p.n}</td><td class="n">${fmt(p.act,0)}</td><td class="n">${fmt(p.mh)}</td></tr>`}).join('');
 }
-let lastLit=-1;
-function drawMap(lit){
+function drawMap(lit,g){
   const box=$('map'),W=box.clientWidth||600,H=box.clientHeight||300;
   const pts=Array.from({length:STONES},(_,i)=>{const t=i/(STONES-1),row=Math.floor(i/7),col=i%7,x=row%2?6-col:col;return [W*0.08+x*(W*0.84/6),H*0.16+row*(H*0.7/5)+Math.sin(t*Math.PI*6)*3]});
   const r=Math.max(7,Math.min(W/24,H/17));
   const path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
   const stones=pts.map((p,i)=>{const on=i<lit,isNew=on&&i>=lastLit&&lastLit>=0;return `<g${isNew?' class="lit"':''}><ellipse cx="${p[0]}" cy="${p[1]+r*0.35}" rx="${r}" ry="${r*0.45}" fill="rgba(0,0,0,.12)"/><circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${on?'#ffc93c':'var(--bg)'}" stroke="${on?'#e0a400':'var(--line)'}" stroke-width="2"/>${on?`<circle cx="${p[0]-r*0.3}" cy="${p[1]-r*0.3}" r="${r*0.28}" fill="#fff6d6"/>`:''}</g>`}).join('');
-  const end=pts.at(-1),mp=pts.at(Math.max(0,lit-1)),ms=r*3.4,g0=group($('wGroup').value);
-  const mascot=g0?`<g transform="translate(${mp[0]-ms/2} ${mp[1]-ms*1.2})">${avatar(g0.mascot??3,ms).replace('<svg','<svg x="0" y="0"')}</g>`:'';
+  const end=pts.at(-1),mp=pts.at(Math.max(0,lit-1)),ms=r*3.4;
+  const mascot=`<g transform="translate(${mp[0]-ms/2} ${mp[1]-ms*1.2})">${avatar(g.mascot??3,ms)}</g>`;
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${path}" fill="none" stroke="var(--line)" stroke-width="${r*0.9}" stroke-linecap="round" stroke-linejoin="round"/>${stones}${mascot}<text x="${end[0]}" y="${end[1]+r*2.4}" text-anchor="middle" font-size="12" fill="var(--soft)">meta</text><text x="${pts[0][0]}" y="${pts[0][1]-r*1.6}" text-anchor="middle" font-size="12" fill="var(--soft)">lunes</text></svg>`;
   lastLit=lit;
 }
+function renderProfiles(){
+  const r=role(),g=G(),kids=r==='tutor'?S.kids.filter(k=>k.active&&(me().kidIds||[]).includes(k.id)):g?scopeKids(g.id):[];
+  $('pListTitle').textContent=r==='tutor'?'Mis hijos':g?`Niños de ${g.name}`:'Sin grupo';
+  if(r==='tutor'&&!curKid&&kids[0])curKid=kids[0].id;
+  $('pList').innerHTML=kids.length?kids.map(k=>`<button type="button" data-k="${esc(k.id)}"${k.id===curKid?' aria-current="true"':''}>${avatar(k.avatar,44)}<span>${esc(k.name)}</span><small>${k.age} años</small></button>`).join(''):'<p class="muted">Sin niños todavía.</p>';
+  $('fKid').hidden=!g||!can.editKids();$('fKid').previousElementSibling.hidden=$('fKidNote').hidden=$('fKid').hidden;
+  const k=kidOf(curKid);
+  if(!k||!k.active||!kids.some(x=>x.id===k.id)){$('pBody').hidden=true;$('pEmpty').hidden=false;return}
+  $('pBody').hidden=false;$('pEmpty').hidden=true;
+  const sc=school(groupOf(k.groupId)?.schoolId);
+  $('pAvatar').innerHTML=avatar(k.avatar,72);
+  $('pName').textContent=k.name;
+  $('pWhere').textContent=`${k.age} años · ${groupOf(k.groupId)?.name||''} · ${sc?sc.kind+' '+sc.name:''} · ${AV[k.avatar%AV.length][0]}`;
+  const w=week(k.groupId,wStart),p=w.per[k.id]||{n:0,act:0,mh:0};
+  $('pAvg').textContent=fmt(p.act/7,0);
+  $('pBar').style.width=Math.min(100,p.act/7/GOAL*100)+'%';
+  $('pStats').innerHTML=[['Recreos jugados esta semana',p.n],['Minutos activos esta semana',fmt(p.act,0)],['METy-h esta semana',fmt(p.mh)],['Banda de edad (compendio)',BANDS[band(k.age)]],['Consentimiento del encargado',k.consent?'<span class="good">Sí</span>':'<span class="flag">Pendiente</span>'],['Encargados',esc(S.users.filter(u=>u.role==='tutor'&&(u.kidIds||[]).includes(k.id)).map(u=>u.name).join(', ')||'Sin vincular')]].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
+  const hist=S.entries.filter(e=>e.groupId===k.groupId&&!e.absent.includes(k.id)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  $('pHist').tBodies[0].innerHTML=hist.length?hist.map(e=>{const c=kidEntry(k,e);return `<tr><td>${esc(nice(e.date))}</td><td>${esc(GAME[e.game]?.name||'')}</td><td class="n">${e.min}</td><td class="n">${c?fmt(c.mety):'–'}</td></tr>`}).join(''):'<tr><td colspan="4" class="muted">Sin recreos todavía.</td></tr>';
+  $('eName').value=k.name;$('eAge').value=k.age;$('eConsent').checked=!!k.consent;
+  $('eStaff').hidden=!can.editKids();$('eSum').textContent=can.editKids()?'Editar perfil':'Consentimiento';$('eName').disabled=$('eAge').disabled=!can.editKids();$('eOff').hidden=!can.editKids();
+  $('eGroup').innerHTML=scopeGroups().map(x=>`<option value="${esc(x.id)}">${esc(school(x.schoolId)?.name||'')} · ${esc(x.name)}</option>`).join('');$('eGroup').value=k.groupId;
+}
+let mascotSel=3;
+function renderCentros(){
+  $('gSchool').innerHTML=scopeSchools().map(s=>`<option value="${esc(s.id)}">${esc(s.kind)} ${esc(s.name)}</option>`).join('');
+  if(!$('gId').value)$('gSchool').value=curSchool;
+  $('gMascot').innerHTML=AV.map((a,i)=>`<button type="button" data-m="${i}" aria-pressed="${i===mascotSel}" aria-label="${a[0]}">${avatar(i,36)}</button>`).join('');
+  $('fSchool').hidden=role()!=='admin';$('xReset').hidden=role()!=='admin';
+  $('tree').innerHTML=scopeSchools().length?scopeSchools().map(s=>{const gs=S.groups.filter(g=>g.schoolId===s.id);return `<div class="node"><div class="row" style="justify-content:space-between"><div><strong>${esc(s.kind)} ${esc(s.name)}</strong><div class="muted">${esc(s.canton||'Cantón sin indicar')} · ${gs.length} grupos · ${gs.reduce((a,g)=>a+kidsIn(g.id).length,0)} niños</div></div>${role()==='admin'?`<button type="button" class="ghost" data-es="${esc(s.id)}">Editar</button>`:''}</div>${gs.map(g=>`<div class="row leaf" style="justify-content:space-between"><div class="row" style="flex-wrap:nowrap;gap:8px">${avatar(g.mascot??3,30)}<div><strong>${esc(g.name)}</strong><div class="muted">${kidsIn(g.id).length} niños${kidsIn(g.id).length<5?' · menos de 5: no se publica':''}</div></div></div><button type="button" class="ghost" data-eg="${esc(g.id)}">Editar</button></div>`).join('')}</div>`}).join(''):'<p class="muted">Agrega la primera escuela o colegio.</p>';
+  $('sampleNote').hidden=!S.schools.some(s=>s.sample);
+}
 function renderObs(){
-  const g=group($('oGroup').value);if(!g)return;
-  const rows=S.obs.filter(o=>o.group===g.id).sort((a,b)=>b.date.localeCompare(a.date));
+  const g=G();if(!g){$('tObs').tBodies[0].innerHTML='';return}
+  const rows=S.obs.filter(o=>o.groupId===g.id).sort((a,b)=>b.date.localeCompare(a.date));
+  const mainBand=(()=>{const k=kidsIn(g.id);if(!k.length)return 0;const c=[0,0,0,0];k.forEach(x=>c[band(x.age)]++);return c.indexOf(Math.max(...c))})();
   $('tObs').tBodies[0].innerHTML=rows.length?rows.map(o=>{
     const tot=o.sed+o.walk+o.vig,pct=tot?o.vig/tot*100:0;
-    const regs=S.entries.filter(e=>e.group===g.id&&e.date===o.date),gm=regs.map(e=>GAME[e.game]).filter(Boolean);
-    const vig=gm.some(x=>x.v[g.band]>=VIG);
+    const regs=S.entries.filter(e=>e.groupId===g.id&&e.date===o.date),gm=regs.map(e=>GAME[e.game]).filter(Boolean);
+    const vig=gm.some(x=>x.v[mainBand]>=VIG);
     const read=!regs.length?'<span class="muted">Sin registro ese día</span>':(vig&&pct<50)?'<span class="flag">Revisar: registro vigoroso, poca actividad observada</span>':'<span class="good">Concuerda</span>';
     return `<tr><td>${esc(nice(o.date))} · ${esc(o.zone)}</td><td>${esc(gm.map(x=>x.name).join(', ')||'–')}</td><td class="n">${fmt(pct,0)} % (${o.vig}/${tot})</td><td>${read}</td></tr>`}).join(''):'<tr><td colspan="4" class="muted">Sin observaciones todavía.</td></tr>';
 }
 function renderCat(){
   $('tCat').tBodies[0].innerHTML=CAT.map(g=>`<tr><td><strong>${esc(g.name)}</strong></td><td class="muted">${esc(g.off)} · ${g.code}X</td>${g.v.map(m=>`<td class="n"><span class="pill ${level(m)[1]}">${fmt(m)}</span></td>`).join('')}</tr>`).join('');
 }
-let mascotSel=3;
-function renderMascot(){$('gMascot').innerHTML=AV.map((a,i)=>`<button type="button" data-m="${i}" aria-pressed="${i===mascotSel}" aria-label="${a[0]}">${avatar(i,36)}</button>`).join('')}
-let avGroup=null;
-function renderAv(){const g=S.groups.find(x=>x.id===avGroup);$('avBox').hidden=!g;if(!g)return;$('avName').textContent=g.name;$('avGrid').innerHTML=g.kids.map((k,i)=>{const a=avOf(g,k);return `<button type="button" data-k="${i}">${avatar(a,44)}<span>${esc(k)}</span><small>${AV[((a%AV.length)+AV.length)%AV.length][0]}</small></button>`}).join('')}
-function renderGroups(){
-  $('gList').innerHTML=S.groups.length?S.groups.map(g=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><div><strong>${esc(g.name)}</strong><div class="muted">${g.kids.length} niños · ${BANDS[g.band]} años${g.kids.length<5?' · menos de 5: no se publica fuera del aula':''}</div></div><button type="button" class="ghost" data-edit="${esc(g.id)}">Editar</button></div>`).join(''):'<p class="muted">No hay grupos.</p>';
-  $('sampleNote').hidden=!S.groups.some(g=>g.sample);
-  if(!avGroup&&S.groups[0])avGroup=S.groups[0].id;renderMascot();renderAv();
+function renderUsers(){
+  const u=me();$('uSel').innerHTML=S.users.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${ROLE[x.role]}</option>`).join('');$('uSel').value=u?.id||'';
+  if(!can.users())return;
+  const dir=role()==='director',ss=scopeSchools(),gs=scopeGroups(),ks=gs.flatMap(g=>kidsIn(g.id).map(k=>({k,g})));
+  [...$('uRole').options].forEach(o=>o.hidden=dir&&!['tutor','profesor'].includes(o.value));
+  const r=$('uRole').value,edit=S.users.find(x=>x.id===$('uId').value);
+  const chk=(name,items,sel)=>`<div class="checks">${items.map(([v,l])=>`<label class="row" style="font-weight:600;gap:8px;flex-wrap:nowrap;margin:4px 0"><input type="checkbox" name="${name}" value="${esc(v)}"${sel.includes(v)?' checked':''} style="width:22px;min-height:22px">${l}</label>`).join('')||'<p class="muted">No hay opciones todavía.</p>'}</div>`;
+  $('uScope').innerHTML=r==='director'?`<label for="uSchool">Escuela o colegio que dirige</label><select id="uSchool">${ss.map(s=>`<option value="${esc(s.id)}"${edit?.schoolId===s.id?' selected':''}>${esc(s.kind)} ${esc(s.name)}</option>`).join('')}</select>`
+    :r==='profesor'?`<label>Grupos a su cargo</label>${chk('uGroups',gs.map(g=>[g.id,`${esc(school(g.schoolId)?.name||'')} · ${esc(g.name)}`]),edit?.groupIds||[])}`
+    :r==='tutor'?`<label>Niños a su cargo</label>${chk('uKids',ks.map(({k,g})=>[k.id,`${avatar(k.avatar,24)} ${esc(k.name)} <span class="muted">(${esc(g.name)})</span>`]),edit?.kidIds||[])}`
+    :'<p class="muted">El administrador ve y gestiona toda la app.</p>';
+  const visible=S.users.filter(x=>!dir||(x.role==='profesor'&&(x.groupIds||[]).some(id=>gs.some(g=>g.id===id)))||(x.role==='tutor'&&(x.kidIds||[]).some(id=>ks.some(o=>o.k.id===id)))||x.id===u.id);
+  $('uList').innerHTML=['admin','director','profesor','tutor'].map(rl=>{const xs=visible.filter(x=>x.role===rl);if(!xs.length)return '';return `<h3 style="margin:14px 0 6px">${ROLE[rl]}</h3>`+xs.map(x=>{const sc=x.role==='director'?esc(school(x.schoolId)?.name||'Sin centro'):x.role==='profesor'?(x.groupIds||[]).map(id=>esc(groupOf(id)?.name||'')).join(', ')||'Sin grupos':x.role==='tutor'?(x.kidIds||[]).map(id=>esc(kidOf(id)?.name||'')).join(', ')||'Sin niños':'Toda la app';return `<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(x.name)}</strong>${x.id===u.id?' <span class="pill mod">tú</span>':''}<div class="muted">${sc}</div></div><button type="button" class="ghost" data-eu="${esc(x.id)}">Editar</button></div>`}).join('')}).join('');
 }
-function renderAll(){fillGroups();renderReg();renderWeek();renderObs();renderGroups()}
+function applyRole(){
+  const show={registrar:can.register(),semana:can.week(),perfiles:role()!=='director',centros:can.centros(),observar:can.observe(),catalogo:true,exportar:can.exportar(),usuarios:can.users()};
+  document.querySelectorAll('#tabs a').forEach(a=>a.hidden=!show[a.getAttribute('href').slice(1)]);
+  return show;
+}
+function renderAll(){renderUsers();applyRole();renderCtx();renderReg();renderWeek();renderProfiles();renderCentros();renderObs()}
 
 /* --- eventos --- */
 $('rGame').innerHTML=CAT.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
 $('rDate').value=today;$('oDate').value=today;
-$('rGroup').addEventListener('change',()=>{absent=[];renderReg()});
+$('cSchool').addEventListener('change',()=>{curSchool=$('cSchool').value;curGroup='';absent=[];lastLit=-1;renderAll()});
+$('cGroup').addEventListener('change',()=>{curGroup=$('cGroup').value;absent=[];lastLit=-1;renderAll()});
 $('rGame').addEventListener('change',renderReg);
-$('rKids').addEventListener('click',ev=>{const b=ev.target.closest('.kid');if(!b)return;const k=group($('rGroup').value).kids[+b.dataset.i];absent=absent.includes(k)?absent.filter(a=>a!==k):[...absent,k];renderReg()});
-$('fReg').addEventListener('submit',ev=>{ev.preventDefault();const g=group($('rGroup').value);if(!g)return;const min=Math.round(+$('rMin').value);if(!(min>0&&min<=120))return toast('Minutos entre 1 y 120');
-  S.entries.push({id:uid(),group:g.id,date:$('rDate').value,game:$('rGame').value,min,absent:absent.filter(a=>g.kids.includes(a))});S.rest=S.rest.filter(r=>!(r.group===g.id&&r.date===$('rDate').value));absent=[];save();renderAll();toast('Recreo guardado')});
-$('rRest').addEventListener('click',()=>{const g=group($('rGroup').value);if(!g)return;const date=$('rDate').value;if(!S.rest.some(r=>r.group===g.id&&r.date===date))S.rest.push({group:g.id,date});save();renderAll();toast('Día marcado sin recreo')});
+$('rKids').addEventListener('click',ev=>{const b=ev.target.closest('.kid');if(!b)return;const id=b.dataset.id;absent=absent.includes(id)?absent.filter(a=>a!==id):[...absent,id];renderReg()});
+$('fReg').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g||!kidsIn(g.id).length)return toast('Primero agrega niños al grupo');const min=Math.round(+$('rMin').value);if(!(min>0&&min<=120))return toast('Minutos entre 1 y 120');
+  const date=$('rDate').value;S.entries.push({id:uid(),groupId:g.id,date,game:$('rGame').value,min,absent:absent.filter(a=>kidsIn(g.id).some(k=>k.id===a))});S.rest=S.rest.filter(r=>!(r.groupId===g.id&&r.date===date));absent=[];save();renderAll();toast('Recreo guardado')});
+$('rRest').addEventListener('click',()=>{const g=G();if(!g)return;const date=$('rDate').value;if(!S.rest.some(r=>r.groupId===g.id&&r.date===date))S.rest.push({groupId:g.id,date});save();renderAll();toast('Día marcado sin recreo')});
 $('tRecent').addEventListener('click',ev=>{const id=ev.target.dataset?.del;if(!id)return;S.entries=S.entries.filter(e=>e.id!==id);save();renderAll();toast('Registro borrado')});
-$('wGroup').addEventListener('change',()=>{lastLit=-1;renderWeek()});
-$('wPrev').addEventListener('click',()=>{wStart=addDays(wStart,-7);lastLit=-1;renderWeek()});
-$('wNext').addEventListener('click',()=>{wStart=addDays(wStart,7);lastLit=-1;renderWeek()});
-$('oGroup').addEventListener('change',renderObs);
-$('fObs').addEventListener('submit',ev=>{ev.preventDefault();const g=group($('oGroup').value);if(!g)return;const n=id=>Math.max(0,Math.round(+$(id).value||0));const o={id:uid(),group:g.id,date:$('oDate').value,zone:$('oZone').value.trim()||'Patio',sed:n('oSed'),walk:n('oWalk'),vig:n('oVig')};if(!(o.sed+o.walk+o.vig))return toast('Cuenta al menos un niño');S.obs.push(o);save();renderObs();toast('Barrido guardado');['oSed','oWalk','oVig'].forEach(i=>$(i).value=0)});
-$('fGroup').addEventListener('submit',ev=>{ev.preventDefault();const kids=[...new Set($('gKids').value.split('\n').map(s=>s.trim()).filter(Boolean))];if(!kids.length)return toast('Agrega al menos un niño');const id=$('gId').value;
-  const data={name:$('gName').value.trim(),band:+$('gBand').value,kids,mascot:mascotSel};
-  if(id){Object.assign(group(id),data);avGroup=id}else{const nid=uid();S.groups.push({id:nid,avatars:{},...data});avGroup=nid}save();renderAll();resetGroupForm();toast('Grupo guardado')});
-function resetGroupForm(){mascotSel=3;renderMascot();$('gId').value='';$('gName').value='';$('gKids').value='';$('gBand').value='0';$('gTitle').textContent='Nuevo grupo'}
-$('gNew').addEventListener('click',resetGroupForm);
-$('gList').addEventListener('click',ev=>{const id=ev.target.dataset?.edit;if(!id)return;const g=group(id);$('gId').value=g.id;$('gName').value=g.name;$('gBand').value=g.band;$('gKids').value=g.kids.join('\n');mascotSel=g.mascot??3;avGroup=g.id;renderMascot();renderAv();$('gTitle').textContent='Editar grupo';$('gName').focus()});
-$('gMascot').addEventListener('click',ev=>{const b=ev.target.closest('[data-m]');if(!b)return;mascotSel=+b.dataset.m;renderMascot()});
-$('avGrid').addEventListener('click',ev=>{const b=ev.target.closest('[data-k]');if(!b)return;const g=S.groups.find(x=>x.id===avGroup);if(!g)return;const k=g.kids[+b.dataset.k];g.avatars=g.avatars||{};g.avatars[k]=(avOf(g,k)+1)%AV.length;save();renderAv();renderReg()});
-$('gReset').addEventListener('click',()=>{$('gConfirm').hidden=false});
-$('gNo').addEventListener('click',()=>{$('gConfirm').hidden=true});
-$('gYes').addEventListener('click',()=>{S={groups:[],entries:[],rest:[],obs:[]};save();$('gConfirm').hidden=true;renderAll();toast('Todo borrado')});
+$('wPrev').addEventListener('click',()=>{wStart=addDays(wStart,-7);lastLit=-1;renderWeek();renderProfiles()});
+$('wNext').addEventListener('click',()=>{wStart=addDays(wStart,7);lastLit=-1;renderWeek();renderProfiles()});
+$('pList').addEventListener('click',ev=>{const b=ev.target.closest('[data-k]');if(!b)return;curKid=b.dataset.k;renderProfiles();if(innerWidth<700)$('pCard').scrollIntoView({behavior:'smooth'})});
+$('pAvatar').addEventListener('click',()=>{const k=kidOf(curKid);if(!k)return;k.avatar=(k.avatar+1)%AV.length;save();renderProfiles();renderReg()});
+$('fKid').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g)return;const name=$('nName').value.trim(),age=Math.round(+$('nAge').value);if(!name)return;if(!(age>=6&&age<=17))return toast('Edad entre 6 y 17 años');
+  const k={id:uid(),name,age,avatar:Math.floor(Math.random()*AV.length),groupId:g.id,consent:false,active:true};S.kids.push(k);curKid=k.id;save();$('nName').value='';renderAll();toast('Perfil creado')});
+$('fEdit').addEventListener('submit',ev=>{ev.preventDefault();const k=kidOf(curKid);if(!k)return;const age=Math.round(+$('eAge').value);if(!(age>=6&&age<=17))return toast('Edad entre 6 y 17 años');
+  k.consent=$('eConsent').checked;if(!can.editKids()){save();renderAll();return toast('Consentimiento guardado')}
+  k.name=$('eName').value.trim()||k.name;k.age=age;
+  const ng=$('eGroup').value;if(ng!==k.groupId){k.groupId=ng;curGroup=ng;curSchool=groupOf(ng).schoolId}save();renderAll();toast('Perfil guardado')});
+$('eOff').addEventListener('click',()=>{const k=kidOf(curKid);if(!k)return;k.active=false;curKid='';save();renderAll();toast('Niño dado de baja; su historial se conserva')});
+function resetSchool(){$('sId').value='';$('sName').value='';$('sCanton').value='';$('sKind').value='Escuela';$('sSave').textContent='Agregar centro'}
+function resetGroup(){$('gId').value='';$('gName').value='';mascotSel=3;$('gSave').textContent='Agregar grupo';renderCentros()}
+$('fSchool').addEventListener('submit',ev=>{ev.preventDefault();const d={name:$('sName').value.trim(),kind:$('sKind').value,canton:$('sCanton').value.trim()};const id=$('sId').value;
+  if(id)Object.assign(school(id),d);else{const s={id:uid(),...d};S.schools.push(s);curSchool=s.id;curGroup=''}save();resetSchool();renderAll();toast('Centro guardado')});
+$('sNew').addEventListener('click',resetSchool);
+$('fGroup').addEventListener('submit',ev=>{ev.preventDefault();if(!$('gSchool').value)return toast('Primero agrega una escuela o colegio');const d={name:$('gName').value.trim(),schoolId:$('gSchool').value,mascot:mascotSel};const id=$('gId').value;
+  if(id)Object.assign(groupOf(id),d);else{const g={id:uid(),...d};S.groups.push(g);curGroup=g.id}curSchool=d.schoolId;save();resetGroup();renderAll();toast('Grupo guardado')});
+$('gNew').addEventListener('click',resetGroup);
+$('gMascot').addEventListener('click',ev=>{const b=ev.target.closest('[data-m]');if(!b)return;mascotSel=+b.dataset.m;renderCentros()});
+$('tree').addEventListener('click',ev=>{const s=ev.target.dataset?.es,g=ev.target.dataset?.eg;
+  if(s){const x=school(s);$('sId').value=x.id;$('sName').value=x.name;$('sKind').value=x.kind;$('sCanton').value=x.canton||'';$('sSave').textContent='Guardar cambios';$('sName').focus()}
+  if(g){const x=groupOf(g);$('gId').value=x.id;$('gName').value=x.name;mascotSel=x.mascot??3;renderCentros();$('gSchool').value=x.schoolId;$('gSave').textContent='Guardar cambios';$('gName').focus()}});
+$('uSel').addEventListener('change',()=>{S.session=$('uSel').value;curKid='';curSchool='';curGroup='';absent=[];lastLit=-1;save();renderAll();route();toast('Ahora entras como '+ROLE[role()].toLowerCase())});
+$('uRole').addEventListener('change',renderUsers);
+function resetUser(){$('uId').value='';$('uName').value='';$('uEmail').value='';$('uRole').value='tutor';$('uTitle').textContent='Nuevo usuario';$('uSave').textContent='Agregar usuario';$('uDel').hidden=true;renderUsers()}
+$('uNew').addEventListener('click',resetUser);
+$('uList').addEventListener('click',ev=>{const id=ev.target.dataset?.eu;if(!id)return;const x=S.users.find(u=>u.id===id);$('uId').value=x.id;$('uName').value=x.name;$('uEmail').value=x.email||'';$('uRole').value=x.role;$('uTitle').textContent='Editar usuario';$('uSave').textContent='Guardar cambios';$('uDel').hidden=x.id===S.session;renderUsers();$('uName').focus()});
+$('fUser').addEventListener('submit',ev=>{ev.preventDefault();const r=$('uRole').value;if(role()==='director'&&!['tutor','profesor'].includes(r))return toast('Un director solo agrega profesores y tutores');
+  const d={name:$('uName').value.trim(),email:$('uEmail').value.trim(),role:r,schoolId:undefined,groupIds:undefined,kidIds:undefined};
+  const vals=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value);
+  if(r==='director'){d.schoolId=$('uSchool')?.value;if(!d.schoolId)return toast('Primero crea una escuela o colegio')}
+  if(r==='profesor')d.groupIds=vals('uGroups');if(r==='tutor')d.kidIds=vals('uKids');
+  const id=$('uId').value,x=S.users.find(u=>u.id===id);
+  if(x&&x.role==='admin'&&r!=='admin'&&S.users.filter(u=>u.role==='admin').length<2)return toast('Debe quedar al menos un administrador');
+  if(x)Object.assign(x,d);else S.users.push({id:uid(),...d});save();resetUser();renderAll();toast('Usuario guardado')});
+$('uDel').addEventListener('click',()=>{const id=$('uId').value,x=S.users.find(u=>u.id===id);if(!x||x.id===S.session)return;if(x.role==='admin'&&S.users.filter(u=>u.role==='admin').length<2)return toast('Debe quedar al menos un administrador');S.users=S.users.filter(u=>u.id!==id);save();resetUser();renderAll();toast('Usuario eliminado')});
+$('xReset').addEventListener('click',()=>{$('xConfirm').hidden=false});
+$('xNo').addEventListener('click',()=>{$('xConfirm').hidden=true});
+$('xYes').addEventListener('click',()=>{S={v:3,users:[{id:'u-admin',name:'Administrador',role:'admin'}],session:'u-admin',schools:[],groups:[],kids:[],entries:[],rest:[],obs:[]};curSchool=curGroup=curKid='';save();$('xConfirm').hidden=true;renderAll();toast('Todo borrado')});
+$('fObs').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g)return;const n=id=>Math.max(0,Math.round(+$(id).value||0));const o={id:uid(),groupId:g.id,date:$('oDate').value,zone:$('oZone').value.trim()||'Patio',sed:n('oSed'),walk:n('oWalk'),vig:n('oVig')};if(!(o.sed+o.walk+o.vig))return toast('Cuenta al menos un niño');S.obs.push(o);save();renderObs();toast('Barrido guardado');['oSed','oWalk','oVig'].forEach(i=>$(i).value=0)});
 const csv=rows=>rows.map(r=>r.map(v=>{v=String(v);return /[",\n;]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}).join(',')).join('\n');
-$('xReg').addEventListener('click',()=>{$('xOut').value=csv([['fecha','grupo','banda_edad','juego','actividad_oficial','codigo','minutos','mety','intensidad','ninos_grupo','ninos_jugaron','minutos_activos_por_nino','mety_h_por_nino'],...S.entries.map(e=>{const g=group(e.group),gm=GAME[e.game],c=entryCalc(e);if(!c)return null;return [e.date,g.name,BANDS[g.band],gm.name,gm.off,gm.code+(g.band+2),e.min,c.mety,level(c.mety)[0],g.kids.length,c.present.length,c.active,c.metyh.toFixed(2)]}).filter(Boolean)])});
-$('xObs').addEventListener('click',()=>{$('xOut').value=csv([['fecha','grupo','zona','sedentarios','caminando','muy_activos','pct_muy_activos'],...S.obs.map(o=>{const t=o.sed+o.walk+o.vig;return [o.date,group(o.group)?.name||'',o.zone,o.sed,o.walk,o.vig,t?(o.vig/t*100).toFixed(0):0]})])});
+$('xReg').addEventListener('click',()=>{const rows=[['fecha','centro','tipo','canton','grupo','nino_id','edad','banda_edad','juego','actividad_oficial','codigo','minutos','mety','intensidad','minutos_activos','mety_h']];
+  const okG=new Set(scopeGroups().map(g=>g.id));S.entries.forEach(e=>{const g=groupOf(e.groupId),s=g&&school(g.schoolId),gm=GAME[e.game];if(!g||!gm||!okG.has(g.id))return;S.kids.filter(k=>k.groupId===g.id).forEach(k=>{const c=kidEntry(k,e);if(!c)return;const b=band(k.age);rows.push([e.date,s?.name||'',s?.kind||'',s?.canton||'',g.name,k.id,k.age,BANDS[b],gm.name,gm.off,gm.code+(b+2),e.min,c.mety,level(c.mety)[0],c.active,c.metyh.toFixed(2)])})});
+  $('xOut').value=csv(rows)});
+$('xObs').addEventListener('click',()=>{$('xOut').value=csv([['fecha','centro','grupo','zona','sedentarios','caminando','muy_activos','pct_muy_activos'],...S.obs.filter(o=>scopeGroups().some(g=>g.id===o.groupId)).map(o=>{const g=groupOf(o.groupId),t=o.sed+o.walk+o.vig;return [o.date,school(g?.schoolId)?.name||'',g?.name||'',o.zone,o.sed,o.walk,o.vig,t?(o.vig/t*100).toFixed(0):0]})])});
 $('xCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('xOut').value);toast('Copiado')}catch(e){$('xOut').select();toast('Selecciona y copia manualmente')}});
 
-const VIEWS=['registrar','semana','observar','catalogo','grupos','exportar'];
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'registrar';VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));if(v==='semana'){lastLit=-1;renderWeek()}}
+const VIEWS=['registrar','semana','perfiles','centros','observar','catalogo','exportar','usuarios'];
+function route(){const show=applyRole();let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'';if(!show[v])v=VIEWS.find(x=>show[x]);VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});document.querySelector('.ctx').hidden=['catalogo','centros','usuarios'].includes(v)||role()==='tutor';if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);if(v==='semana'){lastLit=-1;renderWeek()}}
 window.addEventListener('hashchange',route);
-const mapObs=new ResizeObserver(()=>{if(!$('v-semana').hidden){const l=lastLit;lastLit=-1;drawMap(Math.max(0,l))}});mapObs.observe($('map'));
+const mapObs=new ResizeObserver(()=>{if(!$('v-semana').hidden&&G()){const l=lastLit;lastLit=-1;drawMap(Math.max(0,l),G())}});mapObs.observe($('map'));
 renderCat();renderAll();route();
 }
 </script>

@@ -3,7 +3,9 @@
 Desde 2026-11-29 la app publicada en la raíz (`index.html`) es **Cazadora de METs**: juego escolar de recreo donde el docente registra por grupo, cada niño tiene su avatar de un animal de Costa Rica y la mascota del grupo avanza por un sendero que se ilumina en silencio. Valores METy del Compendio juvenil 2018 y reglas de Aethlos MET (moderado desde 4 METy, vigoroso desde 6, meta OMS de 60 min/día).
 
 - Abrir `index.html` en el navegador; no requiere servidor. Trae un grupo de ejemplo con datos ficticios.
-- Datos solo en el navegador (localStorage) por ahora.
+- Estructura: escuela o colegio → grupo → perfil de cada niño (nombre o código, edad, avatar, consentimiento del encargado e historial). Cada niño usa el METy de su propia banda de edad.
+- Usuarios con rol: administrador (toda la app), director (su centro, sin perfiles individuales), profesor (sus grupos) y padre o tutor (solo sus hijos). «Entrar como» simula el inicio de sesión.
+- Datos solo en el navegador (localStorage) por ahora; los datos de la versión anterior se migran solos. Para cuentas reales hace falta un servidor.
 
 ## ABC Human (versión anterior)
 
