@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cazadora de METs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido y escolar, pero serio en los números para el docente.
+   IDEA: un mapa del tesoro de recreo: cada 10 minutos activos encienden una piedra del sendero.
+   PICTURE: sendero serpenteante de 42 piedras (60 min x 7 días) que se ilumina en silencio.
+   COLOUR and TYPE: índigo de pizarra + amarillo sol para lo logrado; Baloo 2 + Nunito.
+   LAYOUT: barra de pestañas, la tarea abierta arriba, el mapa como pieza central de la semana. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10142e);--panel:light-dark(#f2f4fb,#182050);--ink:light-dark(#151a3d,#eef0ff);--soft:light-dark(#5a6188,#aab2e6);--line:light-dark(#d9ddef,#2c3672);--brand:light-dark(#2a3aa8,#8f9cff);--sun:#ffc93c;--sunink:#3a2a00;--ok:light-dark(#1f7a4d,#5fd39a);--warn:light-dark(#a4530b,#ffb066)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:26px;margin-bottom:12px}h3{font-size:19px}
+header{background:var(--brand);color:#fff;padding:20px max(5vw,16px) 0}
+header p{margin:4px 0 14px;opacity:.9;max-width:62ch}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:12px 12px 0 0;font-weight:700;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{padding:24px max(5vw,16px) 48px;max-width:1240px;margin:auto}
+section[hidden]{display:none}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.card{background:var(--panel);border-radius:18px;padding:20px}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:120px}
+button{font:inherit;font-weight:700;min-height:44px;padding:10px 18px;border-radius:12px;border:0;background:var(--brand);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.kid:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.kids{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.kid{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 12px;border-radius:999px;min-height:40px;font-weight:600}
+.kid.off{text-decoration:line-through;opacity:.45}
+.big{font-family:"Baloo 2";font-size:clamp(40px,7vw,60px);line-height:1;font-weight:800}
+.muted{color:var(--soft);font-size:14px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.lig{background:light-dark(#e8eaf3,#2a3166)}.mod{background:light-dark(#dff3e8,#174a33)}.vig{background:var(--sun);color:var(--sunink)}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sun)}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.flag{color:var(--warn);font-weight:700}.good{color:var(--ok);font-weight:700}
+.note{font-size:13px;color:var(--soft);margin-top:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+@keyframes glow{from{opacity:.35}to{opacity:1}}
+.lit{animation:glow 1.2s ease-out}
+@media(prefers-reduced-motion:reduce){.lit{animation:none}.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>Cazadora de METs</h1>
+  <p>El grupo juega, el docente registra en un minuto y el sendero se ilumina en silencio. Valores METy del Compendio juvenil 2018, reglas de Aethlos MET.</p>
+  <nav id="tabs">
+    <a href="#registrar">Registrar recreo</a>
+    <a href="#semana">Semana y mapa</a>
+    <a href="#observar">Observación</a>
+    <a href="#catalogo">Catálogo</a>
+    <a href="#grupos">Grupos</a>
+    <a href="#exportar">Exportar</a>
+  </nav>
+</header>
+<main>
+<section id="v-registrar">
+  <div class="grid">
+    <form class="card" id="fReg">
+      <h2>Registrar recreo</h2>
+      <label for="rGroup">Grupo</label><select id="rGroup"></select>
+      <label for="rDate">Fecha</label><input id="rDate" type="date" required>
+      <label for="rGame">Juego</label><select id="rGame"></select>
+      <div id="rGameInfo" class="muted"></div>
+      <label for="rMin">Minutos jugados</label><input id="rMin" type="number" min="1" max="120" value="20" required inputmode="numeric">
+      <label>Asistencia: toca a quien no jugó</label>
+      <div class="kids" id="rKids"></div>
+      <p class="muted" id="rCount"></p>
+      <div class="row"><button type="submit">Guardar recreo</button><button type="button" class="ghost" id="rRest">Hoy no hubo recreo</button></div>
+    </form>
+    <div class="card">
+      <h2>Últimos registros</h2>
+      <div class="scroll"><table class="stack" id="tRecent"><thead><tr><th>Fecha</th><th>Juego</th><th class="n">Min</th><th class="n">Jugaron</th><th></th></tr></thead><tbody></tbody></table></div>
+      <p class="note">Los datos se guardan solo en este navegador. Para varios docentes o centros hará falta una base compartida.</p>
+    </div>
+  </div>
+</section>
+
+<section id="v-semana" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px">
+    <div class="row"><select id="wGroup" aria-label="Grupo" style="width:auto"></select></div>
+    <div class="row"><button class="ghost" id="wPrev" aria-label="Semana anterior">‹</button><strong id="wLabel"></strong><button class="ghost" id="wNext" aria-label="Semana siguiente">›</button></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h2 id="mapTitle">El sendero del grupo</h2>
+      <div class="fig" id="map" role="img" aria-label="Sendero de 42 piedras; cada piedra es 10 minutos activos por niño"></div>
+      <p class="muted">Cada piedra = 10 minutos activos en promedio por niño. 42 piedras = la meta OMS de 60 minutos diarios durante 7 días.</p>
+    </div>
+    <div class="card">
+      <div class="muted">Minutos activos promedio por niño y día</div>
+      <div class="big" id="kAvg">0</div>
+      <div class="bar" style="margin:8px 0 4px"><i id="kBar"></i></div>
+      <div class="muted" id="kVs"></div>
+      <p id="kState" style="font-weight:700"></p>
+      <table><tbody id="kStats"></tbody></table>
+      <h3 style="margin-top:18px">Por día</h3>
+      <div id="kDays"></div>
+    </div>
+  </div>
+  <details class="card" style="margin-top:20px">
+    <summary style="font-weight:700;cursor:pointer;min-height:44px">Detalle por niño (solo docente)</summary>
+    <p class="muted">No se muestra a los niños ni fuera del aula. Fuera del aula solo se usan cifras de grupo, y un grupo de menos de 5 niños no se publica.</p>
+    <div class="scroll"><table class="stack" id="tKids"><thead><tr><th>Niño</th><th class="n">Recreos</th><th class="n">Min activos</th><th class="n">METy-h</th></tr></thead><tbody></tbody></table></div>
+  </details>
+  <p class="note">Estimaciones a partir de valores promedio del compendio, no diagnósticos médicos. Cortes juveniles provisionales: moderado desde 4 METy, vigoroso desde 6. En menores el vigoroso no cuenta doble. Los días sin dato cuentan 0 hasta completar la semana.</p>
+</section>
+
+<section id="v-observar" hidden>
+  <div class="grid">
+    <form class="card" id="fObs">
+      <h2>Observación tipo SOPLAY</h2>
+      <p class="muted">Recorre cada zona del patio y cuenta a los niños en un vistazo. Sirve para validar el registro sin sensores.</p>
+      <label for="oGroup">Grupo</label><select id="oGroup"></select>
+      <label for="oDate">Fecha</label><input id="oDate" type="date" required>
+      <label for="oZone">Zona</label><input id="oZone" list="zones" placeholder="Cancha, zona verde, pasillo…" required>
+      <datalist id="zones"><option>Cancha</option><option>Zona verde</option><option>Pasillo</option><option>Juegos infantiles</option></datalist>
+      <div class="grid" style="gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div><label for="oSed">Sedentarios</label><input id="oSed" type="number" min="0" value="0" inputmode="numeric"></div>
+        <div><label for="oWalk">Caminando</label><input id="oWalk" type="number" min="0" value="0" inputmode="numeric"></div>
+        <div><label for="oVig">Muy activos</label><input id="oVig" type="number" min="0" value="0" inputmode="numeric"></div>
+      </div>
+      <div class="row" style="margin-top:14px"><button type="submit">Guardar barrido</button></div>
+    </form>
+    <div class="card">
+      <h2>Registro frente a observación</h2>
+      <div class="scroll"><table class="stack" id="tObs"><thead><tr><th>Fecha</th><th>Juego registrado</th><th class="n">Muy activos</th><th>Lectura</th></tr></thead><tbody></tbody></table></div>
+      <p class="note">Se marca para revisar si el juego registrado es vigoroso y menos de la mitad de los observados estaba muy activo. El umbral de 50 % es provisional y se ajusta con el piloto.</p>
+    </div>
+  </div>
+</section>
+
+<section id="v-catalogo" hidden>
+  <div class="card">
+    <h2>Catálogo de juegos</h2>
+    <p class="muted">METy por banda de edad del Youth Compendium (Butte et al., 2018). La app muestra el nombre local y guarda la actividad oficial.</p>
+    <div class="scroll"><table id="tCat"><thead><tr><th>Juego</th><th>Equivale a</th><th class="n">6–9</th><th class="n">10–12</th><th class="n">13–15</th><th class="n">16–17</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section id="v-grupos" hidden>
+  <div class="grid">
+    <form class="card" id="fGroup">
+      <h2 id="gTitle">Nuevo grupo</h2>
+      <input type="hidden" id="gId">
+      <label for="gName">Nombre</label><input id="gName" required placeholder="4.º A">
+      <label for="gBand">Banda de edad</label>
+      <select id="gBand"><option value="0">6–9 años</option><option value="1">10–12 años</option><option value="2">13–15 años</option><option value="3">16–17 años</option></select>
+      <label for="gKids">Niños, uno por línea (nombre de pila o código, sin cédula)</label>
+      <textarea id="gKids" required></textarea>
+      <div class="row" style="margin-top:14px"><button type="submit">Guardar grupo</button><button type="button" class="ghost" id="gNew">Nuevo</button></div>
+    </form>
+    <div class="card">
+      <h2>Grupos</h2>
+      <div id="gList"></div>
+      <p class="note" id="sampleNote">Incluye un grupo de ejemplo con datos ficticios para probar la app.</p>
+      <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="gReset">Borrar todo y empezar vacío</button></div>
+      <div id="gConfirm" hidden style="margin-top:10px"><p class="flag">Se borrarán todos los grupos, recreos y observaciones de este navegador.</p><div class="row"><button type="button" id="gYes">Sí, borrar</button><button type="button" class="ghost" id="gNo">Cancelar</button></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-exportar" hidden>
+  <div class="card">
+    <h2>Exportar para el reporte del piloto</h2>
+    <div class="row"><button type="button" id="xReg">Recreos (CSV)</button><button type="button" class="ghost" id="xObs">Observaciones (CSV)</button><button type="button" class="ghost" id="xCopy">Copiar</button></div>
+    <textarea id="xOut" readonly style="margin-top:12px;min-height:260px;font-size:13px"></textarea>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const CAT=[
+['mejenga','Mejenga','Soccer, game','65480',[7.7,8.1,8.4,8.7]],
+['kickball','Kickball','Kickball, continuous movement','65300',[8.2,8.3,8.4,8.6]],
+['quedo-vig','Quedó a toda velocidad','Playing tag, vigorous','10460',[7.4,7.6,7.8,7.9]],
+['obstaculos','Circuito de obstáculos','Obstacle/locomotor course, vigorous','10400',[7.2,7.4,7.6,7.7]],
+['cuerda','Saltar cuerda','Jump rope','10260',[6.9,7.1,7.2,7.4]],
+['relevos','Carrera de relevos','Relay','10480',[6.8,6.9,7.1,7.3]],
+['basket','Baloncesto (partido)','Basketball, game','65100',[6.7,7.0,7.2,7.5]],
+['congelados','Congelados','Freeze/zone tag, moderate','10180',[6.3,6.5,6.6,6.7]],
+['rayuela','Rayuela','Hopscotch','10240',[6.3,6.5,6.7,6.8]],
+['quedo','Quedó','Playing tag, moderate','10440',[6.1,6.3,6.4,6.6]],
+['quemado','Quemado','Dodgeball type games','10140',[5.8,6.0,6.1,6.3]],
+['tiburones','Tiburones y pececitos','Sharks and minnows','10500',[5.8,6.0,6.1,6.2]],
+['libre','Juego libre (aros, trepar, frisbee)','Free play','10160',[5.7,5.9,6.0,6.1]],
+['minibasket','Mini baloncesto','Mini basketball game','65140',[4.9,5.0,5.1,5.2]],
+['voleibol','Voleibol','Volleyball','65560',[5.0,5.1,5.2,5.3]],
+['caminar-rapido','Caminar rápido','Walk, self-paced brisk','80300',[4.6,4.9,5.1,5.4]],
+['bola','Pasarse la bola','Catch/throw ball','65200',[4.1,4.1,4.1,4.1]],
+['caminar','Caminar paseando','Walk, self-paced casual','80320',[3.6,3.9,4.2,4.4]],
+['bailar','Bailar','Aerobic dance/dance','40100',[3.6,4.1,4.5,4.8]],
+['de-pie','De pie conversando','Standing','70200',[1.7,1.7,1.7,1.6]],
+['sentado','Sentado','Quietly sitting','55340',[1.4,1.3,1.3,1.2]]
+].map(([id,name,off,code,v])=>({id,name,off,code,v}));
+const GAME=Object.fromEntries(CAT.map(g=>[g.id,g]));
+const BANDS=['6–9','10–12','13–15','16–17'];
+const MOD=4,VIG=6,GOAL=60,STONE=10,STONES=42;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const monday=s=>{const d=parse(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)};
+const today=ymd(new Date());
+const DOW=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const MON=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const nice=s=>{const d=parse(s);return `${d.getDate()} ${MON[d.getMonth()]}`};
+const level=m=>m>=VIG?['Vigoroso','vig']:m>=MOD?['Moderado','mod']:['Ligero','lig'];
+const fmt=(n,d=1)=>n.toLocaleString('es-CR',{maximumFractionDigits:d,minimumFractionDigits:0});
+const uid=()=>Math.random().toString(36).slice(2,10);
+
+const KEY='cazadora-mets-v2';
+let S;
+function seed(){
+  const kids='Valeria,Mateo,Sofía,Santiago,Camila,Sebastián,Isabella,Thiago,Mariana,Emiliano,Lucía,Gabriel,Daniela,Joaquín,Ximena,Andrés,Abril,Diego,Renata,Tomás,Valentina,Samuel,Emma,Josué'.split(',');
+  const g={id:'ejemplo',name:'4.º A (ejemplo)',band:1,kids,sample:true};
+  const m=monday(today),plan=[['mejenga',20],['congelados',20],['cuerda',15],['quemado',20],['relevos',20]];
+  const entries=[];
+  plan.forEach(([game,min],i)=>{const date=addDays(m,i);if(date<=today)entries.push({id:uid(),group:g.id,date,game,min,absent:i%2?['Tomás']:['Abril','Diego'].slice(0,i%3)})});
+  return {groups:[g],entries,rest:[],obs:entries.slice(0,2).map((e,i)=>({id:uid(),group:g.id,date:e.date,zone:'Cancha',sed:i?9:2,walk:i?7:4,vig:i?6:16}))};
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+S=load();
+const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),1800)};
+const group=id=>S.groups.find(g=>g.id===id)||S.groups[0];
+
+/* --- cálculo (reglas Aethlos MET para menores) --- */
+function entryCalc(e){
+  const g=group(e.group),gm=GAME[e.game];if(!g||!gm)return null;
+  const mety=gm.v[g.band],present=g.kids.filter(k=>!e.absent.includes(k));
+  const active=mety>=MOD?e.min:0;
+  return {mety,present,active,metyh:mety*e.min/60};
+}
+function week(gid,start){
+  const g=group(gid),days=Array.from({length:7},(_,i)=>addDays(start,i));
+  const per=Object.fromEntries(g.kids.map(k=>[k,{n:0,act:0,mh:0}]));
+  const dayAct=days.map(()=>0),indicated=new Set();
+  S.entries.filter(e=>e.group===g.id&&e.date>=days[0]&&e.date<=days[6]).forEach(e=>{
+    const c=entryCalc(e);if(!c)return;indicated.add(e.date);
+    c.present.forEach(k=>{if(per[k]){per[k].n++;per[k].act+=c.active;per[k].mh+=c.metyh}});
+    dayAct[days.indexOf(e.date)]+=g.kids.length?c.active*c.present.length/g.kids.length:0;
+  });
+  S.rest.filter(r=>r.group===g.id&&days.includes(r.date)).forEach(r=>indicated.add(r.date));
+  const n=g.kids.length||1,tot=Object.values(per).reduce((a,p)=>a+p.act,0),mh=Object.values(per).reduce((a,p)=>a+p.mh,0);
+  const school=days.slice(0,5).filter(d=>indicated.has(d)).length;
+  return {g,days,per,dayAct,indicated:indicated.size,avgDay:tot/n/7,weekPerKid:tot/n,mhPerKid:mh/n,schoolDays:school};
+}
+
+/* --- vistas --- */
+function fillGroups(){
+  for(const id of ['rGroup','wGroup','oGroup']){const s=$(id),v=s.value;s.innerHTML=S.groups.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');if(S.groups.some(g=>g.id===v))s.value=v}
+}
+let absent=[];
+function renderReg(){
+  const g=group($('rGroup').value);if(!g){$('rKids').innerHTML='<p class="muted">Crea un grupo primero.</p>';return}
+  $('rKids').innerHTML=g.kids.map((k,i)=>`<button type="button" class="kid${absent.includes(k)?' off':''}" data-i="${i}" aria-pressed="${absent.includes(k)?'false':'true'}">${esc(k)}</button>`).join('');
+  $('rCount').textContent=`Jugaron ${g.kids.length-absent.filter(a=>g.kids.includes(a)).length} de ${g.kids.length}`;
+  const gm=GAME[$('rGame').value];if(gm){const m=gm.v[g.band],[l,c]=level(m);$('rGameInfo').innerHTML=`${fmt(m)} METy para ${BANDS[g.band]} años · <span class="pill ${c}">${l}</span> · equivale a ${esc(gm.off)}`}
+  const rec=S.entries.filter(e=>e.group===g.id).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  $('tRecent').tBodies[0].innerHTML=rec.length?rec.map(e=>{const c=entryCalc(e);return `<tr><td>${esc(nice(e.date))}</td><td>${esc(GAME[e.game]?.name||e.game)}</td><td class="n">${e.min}</td><td class="n">${c?c.present.length:'–'}</td><td><button type="button" class="ghost" data-del="${esc(e.id)}" aria-label="Borrar registro">Borrar</button></td></tr>`}).join(''):'<tr><td colspan="5" class="muted">Aún no hay recreos registrados.</td></tr>';
+}
+let wStart=monday(today);
+function renderWeek(){
+  const g=group($('wGroup').value);if(!g)return;
+  const w=week(g.id,wStart);
+  $('wLabel').textContent=`${nice(w.days[0])} – ${nice(w.days[6])}`;
+  $('mapTitle').textContent=`El sendero de ${g.name}`;
+  const lit=Math.min(STONES,Math.floor(w.weekPerKid/STONE));
+  drawMap(lit);
+  $('kAvg').textContent=fmt(w.avgDay,0);
+  $('kBar').style.width=Math.min(100,w.avgDay/GOAL*100)+'%';
+  $('kVs').textContent=`de ${GOAL} minutos diarios recomendados por la OMS (promedio de 7 días)`;
+  $('kState').textContent=w.indicated<7?`Provisional (${w.indicated} de 7 días)`:'Semana completa';
+  const perSchool=w.schoolDays?w.weekPerKid/w.schoolDays:0;
+  $('kStats').innerHTML=[
+    ['Minutos activos por niño en la semana',fmt(w.weekPerKid,0)],
+    ['Aporte del recreo por día escolar registrado',`${fmt(perSchool,0)} min · ${fmt(perSchool/GOAL*100,0)} % de la meta diaria`],
+    ['METy-h por niño en la semana',fmt(w.mhPerKid)],
+    ['Piedras encendidas',`${lit} de ${STONES}`]
+  ].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
+  const max=Math.max(40,...w.dayAct);
+  $('kDays').innerHTML=w.days.map((d,i)=>`<div class="row" style="flex-wrap:nowrap;margin:4px 0"><span style="width:3em" class="muted">${DOW[i]}</span><div class="bar" style="flex:1"><i style="width:${w.dayAct[i]/max*100}%"></i></div><span style="width:4.5em;text-align:right;white-space:nowrap">${fmt(w.dayAct[i],0)} min</span></div>`).join('');
+  $('tKids').tBodies[0].innerHTML=g.kids.map(k=>{const p=w.per[k];return `<tr><td>${esc(k)}</td><td class="n">${p.n}</td><td class="n">${fmt(p.act,0)}</td><td class="n">${fmt(p.mh)}</td></tr>`}).join('');
+}
+let lastLit=-1;
+function drawMap(lit){
+  const box=$('map'),W=box.clientWidth||600,H=box.clientHeight||300;
+  const pts=Array.from({length:STONES},(_,i)=>{const t=i/(STONES-1),row=Math.floor(i/7),col=i%7,x=row%2?6-col:col;return [W*0.08+x*(W*0.84/6),H*0.16+row*(H*0.7/5)+Math.sin(t*Math.PI*6)*3]});
+  const r=Math.max(7,Math.min(W/24,H/17));
+  const path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  const stones=pts.map((p,i)=>{const on=i<lit,isNew=on&&i>=lastLit&&lastLit>=0;return `<g${isNew?' class="lit"':''}><ellipse cx="${p[0]}" cy="${p[1]+r*0.35}" rx="${r}" ry="${r*0.45}" fill="rgba(0,0,0,.12)"/><circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${on?'#ffc93c':'var(--bg)'}" stroke="${on?'#e0a400':'var(--line)'}" stroke-width="2"/>${on?`<circle cx="${p[0]-r*0.3}" cy="${p[1]-r*0.3}" r="${r*0.28}" fill="#fff6d6"/>`:''}</g>`}).join('');
+  const end=pts.at(-1);
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${path}" fill="none" stroke="var(--line)" stroke-width="${r*0.9}" stroke-linecap="round" stroke-linejoin="round"/>${stones}<text x="${end[0]}" y="${end[1]+r*2.4}" text-anchor="middle" font-size="12" fill="var(--soft)">meta</text><text x="${pts[0][0]}" y="${pts[0][1]-r*1.6}" text-anchor="middle" font-size="12" fill="var(--soft)">lunes</text></svg>`;
+  lastLit=lit;
+}
+function renderObs(){
+  const g=group($('oGroup').value);if(!g)return;
+  const rows=S.obs.filter(o=>o.group===g.id).sort((a,b)=>b.date.localeCompare(a.date));
+  $('tObs').tBodies[0].innerHTML=rows.length?rows.map(o=>{
+    const tot=o.sed+o.walk+o.vig,pct=tot?o.vig/tot*100:0;
+    const regs=S.entries.filter(e=>e.group===g.id&&e.date===o.date),gm=regs.map(e=>GAME[e.game]).filter(Boolean);
+    const vig=gm.some(x=>x.v[g.band]>=VIG);
+    const read=!regs.length?'<span class="muted">Sin registro ese día</span>':(vig&&pct<50)?'<span class="flag">Revisar: registro vigoroso, poca actividad observada</span>':'<span class="good">Concuerda</span>';
+    return `<tr><td>${esc(nice(o.date))} · ${esc(o.zone)}</td><td>${esc(gm.map(x=>x.name).join(', ')||'–')}</td><td class="n">${fmt(pct,0)} % (${o.vig}/${tot})</td><td>${read}</td></tr>`}).join(''):'<tr><td colspan="4" class="muted">Sin observaciones todavía.</td></tr>';
+}
+function renderCat(){
+  $('tCat').tBodies[0].innerHTML=CAT.map(g=>`<tr><td><strong>${esc(g.name)}</strong></td><td class="muted">${esc(g.off)} · ${g.code}X</td>${g.v.map(m=>`<td class="n"><span class="pill ${level(m)[1]}">${fmt(m)}</span></td>`).join('')}</tr>`).join('');
+}
+function renderGroups(){
+  $('gList').innerHTML=S.groups.length?S.groups.map(g=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><div><strong>${esc(g.name)}</strong><div class="muted">${g.kids.length} niños · ${BANDS[g.band]} años${g.kids.length<5?' · menos de 5: no se publica fuera del aula':''}</div></div><button type="button" class="ghost" data-edit="${esc(g.id)}">Editar</button></div>`).join(''):'<p class="muted">No hay grupos.</p>';
+  $('sampleNote').hidden=!S.groups.some(g=>g.sample);
+}
+function renderAll(){fillGroups();renderReg();renderWeek();renderObs();renderGroups()}
+
+/* --- eventos --- */
+$('rGame').innerHTML=CAT.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
+$('rDate').value=today;$('oDate').value=today;
+$('rGroup').addEventListener('change',()=>{absent=[];renderReg()});
+$('rGame').addEventListener('change',renderReg);
+$('rKids').addEventListener('click',ev=>{const b=ev.target.closest('.kid');if(!b)return;const k=group($('rGroup').value).kids[+b.dataset.i];absent=absent.includes(k)?absent.filter(a=>a!==k):[...absent,k];renderReg()});
+$('fReg').addEventListener('submit',ev=>{ev.preventDefault();const g=group($('rGroup').value);if(!g)return;const min=Math.round(+$('rMin').value);if(!(min>0&&min<=120))return toast('Minutos entre 1 y 120');
+  S.entries.push({id:uid(),group:g.id,date:$('rDate').value,game:$('rGame').value,min,absent:absent.filter(a=>g.kids.includes(a))});S.rest=S.rest.filter(r=>!(r.group===g.id&&r.date===$('rDate').value));absent=[];save();renderAll();toast('Recreo guardado')});
+$('rRest').addEventListener('click',()=>{const g=group($('rGroup').value);if(!g)return;const date=$('rDate').value;if(!S.rest.some(r=>r.group===g.id&&r.date===date))S.rest.push({group:g.id,date});save();renderAll();toast('Día marcado sin recreo')});
+$('tRecent').addEventListener('click',ev=>{const id=ev.target.dataset?.del;if(!id)return;S.entries=S.entries.filter(e=>e.id!==id);save();renderAll();toast('Registro borrado')});
+$('wGroup').addEventListener('change',()=>{lastLit=-1;renderWeek()});
+$('wPrev').addEventListener('click',()=>{wStart=addDays(wStart,-7);lastLit=-1;renderWeek()});
+$('wNext').addEventListener('click',()=>{wStart=addDays(wStart,7);lastLit=-1;renderWeek()});
+$('oGroup').addEventListener('change',renderObs);
+$('fObs').addEventListener('submit',ev=>{ev.preventDefault();const g=group($('oGroup').value);if(!g)return;const n=id=>Math.max(0,Math.round(+$(id).value||0));const o={id:uid(),group:g.id,date:$('oDate').value,zone:$('oZone').value.trim()||'Patio',sed:n('oSed'),walk:n('oWalk'),vig:n('oVig')};if(!(o.sed+o.walk+o.vig))return toast('Cuenta al menos un niño');S.obs.push(o);save();renderObs();toast('Barrido guardado');['oSed','oWalk','oVig'].forEach(i=>$(i).value=0)});
+$('fGroup').addEventListener('submit',ev=>{ev.preventDefault();const kids=[...new Set($('gKids').value.split('\n').map(s=>s.trim()).filter(Boolean))];if(!kids.length)return toast('Agrega al menos un niño');const id=$('gId').value;
+  const data={name:$('gName').value.trim(),band:+$('gBand').value,kids};
+  if(id){Object.assign(group(id),data)}else{S.groups.push({id:uid(),...data})}save();renderAll();resetGroupForm();toast('Grupo guardado')});
+function resetGroupForm(){$('gId').value='';$('gName').value='';$('gKids').value='';$('gBand').value='0';$('gTitle').textContent='Nuevo grupo'}
+$('gNew').addEventListener('click',resetGroupForm);
+$('gList').addEventListener('click',ev=>{const id=ev.target.dataset?.edit;if(!id)return;const g=group(id);$('gId').value=g.id;$('gName').value=g.name;$('gBand').value=g.band;$('gKids').value=g.kids.join('\n');$('gTitle').textContent='Editar grupo';$('gName').focus()});
+$('gReset').addEventListener('click',()=>{$('gConfirm').hidden=false});
+$('gNo').addEventListener('click',()=>{$('gConfirm').hidden=true});
+$('gYes').addEventListener('click',()=>{S={groups:[],entries:[],rest:[],obs:[]};save();$('gConfirm').hidden=true;renderAll();toast('Todo borrado')});
+const csv=rows=>rows.map(r=>r.map(v=>{v=String(v);return /[",\n;]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}).join(',')).join('\n');
+$('xReg').addEventListener('click',()=>{$('xOut').value=csv([['fecha','grupo','banda_edad','juego','actividad_oficial','codigo','minutos','mety','intensidad','ninos_grupo','ninos_jugaron','minutos_activos_por_nino','mety_h_por_nino'],...S.entries.map(e=>{const g=group(e.group),gm=GAME[e.game],c=entryCalc(e);if(!c)return null;return [e.date,g.name,BANDS[g.band],gm.name,gm.off,gm.code+(g.band+2),e.min,c.mety,level(c.mety)[0],g.kids.length,c.present.length,c.active,c.metyh.toFixed(2)]}).filter(Boolean)])});
+$('xObs').addEventListener('click',()=>{$('xOut').value=csv([['fecha','grupo','zona','sedentarios','caminando','muy_activos','pct_muy_activos'],...S.obs.map(o=>{const t=o.sed+o.walk+o.vig;return [o.date,group(o.group)?.name||'',o.zone,o.sed,o.walk,o.vig,t?(o.vig/t*100).toFixed(0):0]})])});
+$('xCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('xOut').value);toast('Copiado')}catch(e){$('xOut').select();toast('Selecciona y copia manualmente')}});
+
+const VIEWS=['registrar','semana','observar','catalogo','grupos','exportar'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'registrar';VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));if(v==='semana'){lastLit=-1;renderWeek()}}
+window.addEventListener('hashchange',route);
+const mapObs=new ResizeObserver(()=>{if(!$('v-semana').hidden){const l=lastLit;lastLit=-1;drawMap(Math.max(0,l))}});mapObs.observe($('map'));
+renderCat();renderAll();route();
+}
+</script>
+</body>
+</html>
