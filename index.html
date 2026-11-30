@@ -103,6 +103,9 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
 @media(max-width:999px){body.app-shell:not(.login-shell){padding-bottom:85px}body.app-shell:not(.login-shell) #tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#132b40;display:flex;overflow-x:auto;padding:7px 8px calc(7px + env(safe-area-inset-bottom));gap:5px;box-shadow:0 -3px 15px #132b4022;scrollbar-width:thin}body.app-shell:not(.login-shell) #tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:80px;max-width:130px;padding:6px 9px;border-radius:12px;font-size:11px;line-height:1.25;text-align:center;white-space:normal}body.app-shell:not(.login-shell) #tabs a[aria-current=page]{background:#24665f;color:#fff}header{padding:16px 16px 8px}main{padding:18px 14px 30px}.student-view .studenttabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.student-view .studenttabs button{padding:6px;font-size:12px!important}.studenthero .av{width:110px;height:110px}.studenthero{min-height:142px}.studenthero h2{font-size:27px}}
 @media print{body.app-shell{padding:0!important}header{position:static!important}.helpbutton{display:none!important}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 .xpbox{padding:16px;border-radius:16px;background:var(--bg);border:1px solid var(--line);margin:12px 0}.xpbox strong{font-size:24px}.lessonsteps{display:grid;gap:12px}.lessonsteps>div{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}.lessonsteps h4{margin:0 0 8px}.planrow{display:grid;grid-template-columns:1fr minmax(120px,170px) minmax(100px,140px);gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:9px 0}.planrow input,.planrow select{font-size:14px}.coopbox{padding:16px;border:1px solid var(--line);border-radius:14px;margin:14px 0;background:var(--panel)}@media(max-width:600px){.planrow{grid-template-columns:1fr 1fr}.planrow strong{grid-column:1/-1}}
+.qbadge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#ffc93c;color:#3a2a00;font-size:12px;font-weight:700}
+.reqrow{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:8px 0}
+.report-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:48px}.report-sign div{border-top:1px solid #333;padding-top:6px;text-align:center}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -135,7 +138,18 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
       <button type="button" class="ghost" data-lm="in" aria-pressed="true">Ya tengo cuenta</button>
       <button type="button" class="ghost" data-lm="code" aria-pressed="false">Tengo un código</button>
       <button type="button" class="ghost" data-lm="admin" aria-pressed="false" hidden id="lmAdmin">Soy el primer administrador</button>
+      <button type="button" class="ghost" data-lm="student" aria-pressed="false">Soy estudiante</button>
     </div>
+    <form id="fStudent" hidden>
+      <p class="muted">Escanea tu carné o escribe el código de 8 caracteres que aparece debajo del QR. Luego escribe tu PIN.</p>
+      <div class="row"><button type="button" class="ghost" id="sScan">Escanear mi carné</button></div>
+      <div id="sCam" hidden style="position:relative;max-width:320px;margin:10px 0;border-radius:14px;overflow:hidden;background:#000"><video id="sVideo" playsinline muted style="width:100%;display:block"></video><canvas id="sCanvas" hidden></canvas></div>
+      <label for="sCode">Código del carné</label><input id="sCode" autocomplete="off" maxlength="36" style="text-transform:uppercase;letter-spacing:.12em" placeholder="Ej. 3F9A12C7">
+      <label for="sPin">PIN</label><input id="sPin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="one-time-code" placeholder="4 a 6 dígitos">
+      <div class="row" style="margin-top:12px"><button type="submit" id="sGo">Entrar</button></div>
+      <p class="flag" id="sErr" role="alert"></p>
+      <p class="note">¿No tienes PIN? Pídelo a tu profesor o a tu familia. Después de 5 intentos fallidos el acceso se bloquea 15 minutos.</p>
+    </form>
     <form id="fLogin">
       <div id="lNameBox" hidden><label for="lName">Tu nombre</label><input id="lName" autocomplete="name"></div>
       <div id="lCodeBox" hidden><label for="lCode">Código de invitación</label><input id="lCode" autocomplete="off" style="text-transform:uppercase;letter-spacing:.12em" maxlength="12"></div>
@@ -293,7 +307,19 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
         </form>
         <h3 style="margin-top:18px">Programa MEP</h3>
         <div id="pUnits"></div>
-        </div><div id="student-logros" class="studentpane" hidden><h3>Misiones de esta semana</h3><p class="muted">Se completan con actividad y evaluaciones registradas. No necesitas competir con nadie.</p><div id="studentMissions" class="studentcards"></div><div id="studentCoop" class="coopbox"></div><h3 style="margin-top:24px">Mi medallero</h3><div id="studentMedals" class="studentcards" style="margin-top:12px"></div></div><div id="student-academia" class="studentpane" hidden><h3>Mi academia</h3><p class="muted">Aprende, reflexiona y practica con supervisión apropiada. La evaluación oficial corresponde al docente.</p><label for="academySearch">Buscar contenido</label><input id="academySearch" type="search"><div id="academyList" class="academy-list"></div><div id="academyDetail"></div></div><div id="student-carnet"><h3>Carné digital individual</h3><p class="muted">Presenta este QR en una estación autorizada. No lo compartas públicamente.</p><div id="pCarnet" style="max-width:240px;margin:12px auto"></div><button type="button" class="ghost" id="cnPrint">Imprimir mi carné</button></div>
+        </div><div id="student-logros" class="studentpane" hidden><h3>Misiones de esta semana</h3><p class="muted">Se completan con actividad y evaluaciones registradas. No necesitas competir con nadie.</p><div id="studentMissions" class="studentcards"></div><div id="studentCoop" class="coopbox"></div><h3 style="margin-top:24px">Mi medallero</h3><div id="studentMedals" class="studentcards" style="margin-top:12px"></div></div><div id="student-academia" class="studentpane" hidden><h3>Mi academia</h3><p class="muted">Aprende, reflexiona y practica con supervisión apropiada. La evaluación oficial corresponde al docente.</p><label for="academySearch">Buscar contenido</label><input id="academySearch" type="search"><div id="academyList" class="academy-list"></div><div id="academyDetail"></div></div><div id="student-carnet"><h3>Carné digital individual</h3><p class="muted">Presenta este QR en una estación autorizada. No lo compartas públicamente.</p><div id="pCarnet" style="max-width:240px;margin:12px auto"></div><button type="button" class="ghost" id="cnPrint">Imprimir mi carné</button><p class="muted" id="pCode" style="text-align:center;letter-spacing:.12em"></p></div>
+        <details id="pinBox" hidden style="margin-top:16px"><summary style="font-weight:700;cursor:pointer;min-height:44px">Acceso del estudiante con carné y PIN</summary>
+          <p class="muted" id="pinState"></p>
+          <div class="row" style="align-items:flex-end"><div style="flex:1 1 140px"><label for="pinNew">Nuevo PIN (4 a 6 dígitos)</label><input id="pinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+          <button type="button" id="pinSet">Activar o cambiar PIN</button><button type="button" class="ghost" id="pinRevoke">Quitar acceso</button></div>
+          <p class="note">El estudiante entra con su carné QR (o el código de 8 caracteres) y este PIN. Solo ve su propio perfil. Requiere consentimiento del encargado.</p>
+        </details>
+        <details id="rightsBox" hidden style="margin-top:12px"><summary style="font-weight:700;cursor:pointer;min-height:44px">Datos personales de este estudiante</summary>
+          <p class="muted">Según la Ley 8968, puedes obtener una copia de los datos y pedir su eliminación. El administrador de AVATAR resuelve la solicitud.</p>
+          <div class="row"><button type="button" class="ghost" id="rDownload">Descargar mis datos (JSON)</button><button type="button" class="ghost" id="rDelete">Solicitar eliminación</button></div>
+          <div id="rConfirm" hidden><p class="flag">Se eliminarán el perfil, la actividad, las evaluaciones y las pruebas del estudiante. No se puede deshacer.</p><div class="row"><button type="button" id="rYes">Confirmar solicitud</button><button type="button" class="ghost" id="rNo">Cancelar</button></div></div>
+          <p class="muted" id="rStatus"></p>
+        </details>
         <details style="margin-top:16px"><summary style="font-weight:700;cursor:pointer;min-height:44px" id="eSum">Editar perfil</summary>
           <form id="fEdit">
             <label for="eName">Nombre o código</label><input id="eName" required>
@@ -310,7 +336,7 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
 </section>
 
 <section id="v-familia" hidden><div class="homehero"><div class="eyebrow">AVATAR HOME</div><h2>Actividad en familia</h2><p>Consulta la actividad registrada de tus hijos y explora ideas para moverse juntos.</p></div><div class="v2tools"><details><summary>Avisos de seguimiento</summary><div id="familyNotices"></div></details></div><div id="familySummary" class="homegrid"></div><div class="card" style="margin-top:18px"><h3>Ideas de movimiento</h3><p>Caminar juntos, bailar, jugar con una pelota o practicar equilibrio. Adapta la actividad a la edad y capacidades de cada estudiante.</p><a class="homeaction" href="#estaciones"><strong>Registrar actividad en casa</strong><span class="muted">Usa las estaciones existentes.</span></a></div></section>
-<section id="v-centros" hidden><div class="v2tools" id="bulkBox" hidden><details><summary>Matriculación masiva (CSV de Excel)</summary><p>Selecciona el grupo en el selector superior. Importa un archivo CSV UTF-8 con columnas nombre,edad. No se crean cuentas ni se presume consentimiento.</p><input id="bulkFile" type="file" accept=".csv,text/csv"><button type="button" id="bulkPreview">Validar archivo</button><pre id="bulkStatus"></pre><button type="button" id="bulkCommit" disabled>Matricular filas válidas</button></details></div><div id="adminSummary" class="module-summary"></div>
+<section id="v-centros" hidden><div class="v2tools" id="bulkBox" hidden><details><summary>Matriculación masiva (CSV de Excel)</summary><p>Selecciona el grupo en el selector superior. Descarga la plantilla, llénala en Excel y guárdala como CSV UTF-8. Columnas: <code>nombre</code>, <code>edad</code> (6 a 17) y <code>correo_encargado</code> (opcional). Si pones el correo, se genera el código de invitación del encargado. No se crean cuentas ni se presume consentimiento.</p><div class="row"><button type="button" class="ghost" id="bulkTemplate">Descargar plantilla CSV</button></div><input id="bulkFile" type="file" accept=".csv,text/csv"><button type="button" id="bulkPreview">Validar archivo</button><pre id="bulkStatus"></pre><button type="button" id="bulkCommit" disabled>Matricular filas válidas</button><div id="bulkInvites"></div></details></div><div id="adminSummary" class="module-summary"></div>
   <div class="grid">
     <div class="card">
       <h2>Escuelas y colegios</h2>
@@ -391,6 +417,7 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
       <div id="invList"></div>
       <h2>Usuarios y permisos</h2>
       <div id="uList"></div>
+      <div id="reqBox" hidden style="margin-top:18px"><h3>Solicitudes de eliminación de datos</h3><div id="reqList"></div></div>
       <table style="margin-top:16px;font-size:14px"><thead><tr><th>Rol</th><th>Qué puede hacer</th></tr></thead><tbody>
         <tr><td><strong>Administrador</strong></td><td>Todo: centros, grupos, perfiles, usuarios y exportación de toda la app.</td></tr>
         <tr><td><strong>Director</strong></td><td>Su escuela o colegio: crea grupos, da de alta profesores y tutores, ve el avance de todos los grupos y exporta. No ve perfiles individuales.</td></tr>
@@ -630,7 +657,8 @@ function renderProfiles(){
   $('pList').hidden=r==='estudiante'&&kids.length>0;$('pList').innerHTML=kids.length?kids.map(k=>`<button type="button" data-k="${esc(k.id)}"${k.id===curKid?' aria-current="true"':''}>${avatar(k.avatar,44)}<span>${esc(k.name)}</span><small>${k.age} años</small></button>`).join(''):'<p class="muted">Sin niños todavía.</p>';
   $('fKid').hidden=!g||role()!=='admin';$('fKid').previousElementSibling.hidden=$('fKidNote').hidden=$('fKid').hidden;
   const k=kidOf(curKid);
-  if(!k||!k.active||!kids.some(x=>x.id===k.id)){$('pCarnet').innerHTML='';$('pBody').hidden=true;$('pEmpty').hidden=false;return}
+  if(!k||!k.active||!kids.some(x=>x.id===k.id)){$('pCarnet').innerHTML='';$('pBody').hidden=true;$('pEmpty').hidden=false;renderAccess(null);return}
+  renderAccess(k);
   $('pBody').hidden=false;$('pEmpty').hidden=true;
   const sc=school(groupOf(k.groupId)?.schoolId);
   $('pAvatar').innerHTML=avatar(k.avatar,72);
@@ -695,7 +723,7 @@ function applyRole(){document.body.classList.remove('login-shell');$('portalCapt
   document.querySelectorAll('#tabs a').forEach(a=>{a.hidden=!show[a.getAttribute('href').slice(1)];decorateNav(a)});
   return show;
 }
-function renderAll(){if(typeof renderStations==='function'){renderStations();renderClases()}$('regNote').textContent=CLOUD?'Guardado en la nube: el director y los encargados lo ven al instante según su rol.':'Modo demostración: los datos se guardan solo en este navegador.';renderUsers();applyRole();renderCtx();renderReg();renderQuick();renderWeek();renderProfiles();renderCentros();renderObs();renderModuleSummaries();if(!$('v-inicio').hidden)renderHome(applyRole());if(!$('v-familia').hidden&&role()==='tutor')renderFamily()}
+function renderAll(){if(typeof renderRequests==='function')renderRequests();if(typeof renderStations==='function'){renderStations();renderClases()}$('regNote').textContent=CLOUD?'Guardado en la nube: el director y los encargados lo ven al instante según su rol.':'Modo demostración: los datos se guardan solo en este navegador.';renderUsers();applyRole();renderCtx();renderReg();renderQuick();renderWeek();renderProfiles();renderCentros();renderObs();renderModuleSummaries();if(!$('v-inicio').hidden)renderHome(applyRole());if(!$('v-familia').hidden&&role()==='tutor')renderFamily()}
 
 /* --- registro rápido --- */
 let lastSaved=null;
@@ -714,14 +742,30 @@ function renderQuick(){
 
 /* --- capa de datos: demostración (navegador) o nube (Supabase) --- */
 const ok=async p=>{const {data,error}=await p;if(error)throw error;return data};
-async function act(fn,msg){if(CLOUD&&!navigator.onLine)return toast('Sin conexión. No se guardaron cambios; vuelve a intentarlo al recuperar internet.');try{await fn();save();renderAll();if(msg)toast(msg)}catch(e){toast('No se pudo guardar: '+(e.message||e))}}
+const QOPS=new Set(['recess','rest','obs','checkin']);
+const isNetErr=e=>!navigator.onLine||/Failed to fetch|NetworkError|Load failed|network|fetch failed|ERR_INTERNET/i.test(String(e?.message||e));
+const qKey=()=>'avatar-queue-'+(S.session||'anon');
+function qLoad(){try{return JSON.parse(localStorage.getItem(qKey())||'[]')}catch(e){return []}}
+function qSave(q){try{localStorage.setItem(qKey(),JSON.stringify(q))}catch(e){}updateConnection()}
+function qPush(op,data){const q=qLoad();q.push({id:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),op,data,at:new Date().toISOString()});qSave(q)}
+let flushing=false;
+async function flushQueue(){if(!CLOUD||!sb||flushing||!navigator.onLine)return;let q=qLoad();if(!q.length)return;flushing=true;let sent=0,dropped=0;
+  try{while(q.length){const it=q[0];try{
+      if(it.op==='recess'){const e=it.data;const r=await ok(sb.from('recesses').insert({group_id:e.groupId,date:e.date,game:e.game,minutes:e.min,absent:e.absent,kind:e.kind||'recreo',unit_id:e.unitId||null,lesson_id:e.lessonId||null}).select().single());await ok(sb.from('rest_days').delete().match({group_id:e.groupId,date:e.date}));const loc=S.entries.find(x=>x.id===e.tmp);if(loc)loc.id=r.id}
+      else if(it.op==='rest'){const {error}=await sb.from('rest_days').insert({group_id:it.data.groupId,date:it.data.date});if(error&&!/duplicate/i.test(error.message))throw error}
+      else if(it.op==='obs'){const o=it.data;const r=await ok(sb.from('observations').insert({group_id:o.groupId,date:o.date,zone:o.zone,sed:o.sed,walk:o.walk,vig:o.vig}).select().single());const loc=S.obs.find(x=>x.id===o.tmp);if(loc)loc.id=r.id}
+      else if(it.op==='checkin'){await ok(sb.rpc('station_checkin',{p_station:it.data.stationId,p_kid:it.data.kidId,p_at:it.at}))}
+      sent++}catch(e){if(isNetErr(e))break;dropped++;console.warn('Registro descartado',it,e)}
+    q.shift();qSave(q)}}finally{flushing=false;updateConnection()}
+  if(sent||dropped){renderAll();toast(sent+' registros sin conexión enviados'+(dropped?' · '+dropped+' rechazados por el servidor':''))}}
+async function act(fn,msg){if(CLOUD&&!navigator.onLine&&!act.queueable)return toast('Sin conexión. Este cambio necesita internet; los recreos, clases, estaciones y observaciones sí se guardan sin conexión.');act.queueable=false;try{await fn();save();renderAll();if(msg)toast(msg)}catch(e){toast('No se pudo guardar: '+(e.message||e))}}
 const mapEntry=r=>({id:r.id,groupId:r.group_id,date:r.date,game:r.game,min:r.minutes,absent:r.absent||[],kind:r.kind||'recreo',unitId:r.unit_id||null,lessonId:r.lesson_id||null});
-const mapKid=r=>({id:r.id,name:r.name,age:r.age,avatar:r.avatar,groupId:r.group_id,consent:r.consent,active:r.active});
+const mapKid=r=>({id:r.id,name:r.name,age:r.age,avatar:r.avatar,groupId:r.group_id,consent:r.consent,active:r.active,prefs:r.prefs||{}});
 const db={
-  async addEntry(e){if(S.entries.some(x=>x.groupId===e.groupId&&x.date===e.date&&x.game===e.game&&x.min===e.min&&(x.kind||'recreo')===(e.kind||'recreo')&&(x.lessonId||'')===(e.lessonId||'')&&JSON.stringify([...x.absent].sort())===JSON.stringify([...e.absent].sort())))throw Error('Registro idéntico existente; revisa el historial antes de guardar');if(CLOUD){const r=await ok(sb.from('recesses').insert({group_id:e.groupId,date:e.date,game:e.game,minutes:e.min,absent:e.absent,kind:e.kind||'recreo',unit_id:e.unitId||null,lesson_id:e.lessonId||null}).select().single());await ok(sb.from('rest_days').delete().match({group_id:e.groupId,date:e.date}));e=mapEntry(r)}else e.id=uid();
+  async addEntry(e){if(S.entries.some(x=>x.groupId===e.groupId&&x.date===e.date&&x.game===e.game&&x.min===e.min&&(x.kind||'recreo')===(e.kind||'recreo')&&(x.lessonId||'')===(e.lessonId||'')&&JSON.stringify([...x.absent].sort())===JSON.stringify([...e.absent].sort())))throw Error('Registro idéntico existente; revisa el historial antes de guardar');if(CLOUD){try{if(!navigator.onLine)throw new Error('offline');const r=await ok(sb.from('recesses').insert({group_id:e.groupId,date:e.date,game:e.game,minutes:e.min,absent:e.absent,kind:e.kind||'recreo',unit_id:e.unitId||null,lesson_id:e.lessonId||null}).select().single());await ok(sb.from('rest_days').delete().match({group_id:e.groupId,date:e.date}));e=mapEntry(r)}catch(err){if(!isNetErr(err)&&err.message!=='offline')throw err;e.id='tmp-'+uid();qPush('recess',{...e,tmp:e.id});e.pending=true}}else e.id=uid();
     e.kind=e.kind||'recreo';S.entries.push(e);S.rest=S.rest.filter(r=>!(r.groupId===e.groupId&&r.date===e.date));return e},
   async delEntry(id){if(CLOUD)await ok(sb.from('recesses').delete().eq('id',id));S.entries=S.entries.filter(e=>e.id!==id)},
-  async addRest(gid,date){if(S.rest.some(r=>r.groupId===gid&&r.date===date))return;if(CLOUD)await ok(sb.from('rest_days').insert({group_id:gid,date}));S.rest.push({groupId:gid,date})},
+  async addRest(gid,date){if(S.rest.some(r=>r.groupId===gid&&r.date===date))return;if(CLOUD){try{if(!navigator.onLine)throw new Error('offline');await ok(sb.from('rest_days').insert({group_id:gid,date}))}catch(err){if(!isNetErr(err)&&err.message!=='offline')throw err;qPush('rest',{groupId:gid,date})}}S.rest.push({groupId:gid,date})},
   async addKid(k){if(CLOUD){k=mapKid(await ok(sb.from('kids').insert({group_id:k.groupId,name:k.name,age:k.age,avatar:k.avatar}).select().single()))}else k.id=uid();S.kids.push(k);return k},
   async updKid(k,d){if(CLOUD){
       if(!can.editKids()){if('consent' in d)await ok(sb.rpc('set_kid_consent',{p_kid:k.id,p_consent:d.consent}));if('avatar' in d)await ok(sb.rpc('set_kid_avatar',{p_kid:k.id,p_avatar:d.avatar}))}
@@ -732,7 +776,7 @@ const db={
     const x=school(d.id);if(x)Object.assign(x,d);else S.schools.push(d);return d.id},
   async saveGroup(id,d){if(CLOUD){const row={name:d.name,school_id:d.schoolId,mascot:d.mascot};if('grade' in d)row.grade=d.grade;const r=id?await ok(sb.from('groups').update(row).eq('id',id).select().single()):await ok(sb.from('groups').insert(row).select().single());d={...d,id:r.id}}else d.id=id||uid();
     const x=groupOf(d.id);if(x)Object.assign(x,d);else S.groups.push(d);return d.id},
-  async addObs(o){if(CLOUD){const r=await ok(sb.from('observations').insert({group_id:o.groupId,date:o.date,zone:o.zone,sed:o.sed,walk:o.walk,vig:o.vig}).select().single());o.id=r.id}else o.id=uid();S.obs.push(o)}
+  async addObs(o){if(CLOUD){try{if(!navigator.onLine)throw new Error('offline');const r=await ok(sb.from('observations').insert({group_id:o.groupId,date:o.date,zone:o.zone,sed:o.sed,walk:o.walk,vig:o.vig}).select().single());o.id=r.id}catch(err){if(!isNetErr(err)&&err.message!=='offline')throw err;o.id='tmp-'+uid();qPush('obs',{...o,tmp:o.id})}}else o.id=uid();S.obs.push(o)}
 };
 async function loadCloud(user){
   const prof=await ok(sb.from('profiles').select('*').eq('id',user.id).maybeSingle());
@@ -756,6 +800,8 @@ async function loadCloud(user){
     checkins:chk.map(r=>({id:r.id,kidId:r.kid_id,stationId:r.station_id,date:r.date,game:r.game,minutes:r.minutes,place:r.place||'escuela'})),
     evals:Object.fromEntries(evs.map(r=>[r.kid_id+'|'+r.lesson_id,r.level])),unitEvals:Object.fromEntries(uev.map(r=>[r.kid_id+'|'+r.unit_id,r.level])),
     tests:fts.map(r=>({id:r.id,kidId:r.kid_id,test:r.test,value:+r.value,date:r.date}))};
+  S.plans={};if(['admin','profesor','director'].includes(prof.role)){(await ok(sb.from('group_plans').select('group_id,year,rows'))).forEach(r=>S.plans[r.group_id+'|'+r.year]=r.rows)}
+  S.requests=['admin','tutor'].includes(prof.role)?await ok(sb.from('data_requests').select('*').order('created_at',{ascending:false})):[];
   if(prof.role==='director'){const d=await ok(sb.rpc('school_dashboard',{p_school:prof.school_id,p_last_monday:monday(today),p_weeks:1}));d.forEach(r=>S.counts[r.group_id]=r.kids)}
   return true;
 }
@@ -880,6 +926,7 @@ const db2={
   async addStation(d){if(CLOUD){const r=await ok(sb.from('stations').insert({school_id:d.schoolId,owner_id:d.ownerId||null,name:d.name,game:d.game,minutes:d.minutes}).select().single());d.id=r.id}else d.id=uid();d.active=true;S.stations.push(d)},
   async togStation(s){if(CLOUD)await ok(sb.from('stations').update({active:!s.active}).eq('id',s.id));s.active=!s.active},
   async checkin(st,kidId){
+    if(CLOUD&&!navigator.onLine){const k=kidOf(kidId);const prev=S.checkins.filter(c=>c.kidId===kidId&&c.stationId===st.id&&c.ts).map(c=>c.ts).sort().at(-1);if(prev&&Date.now()-prev<st.minutes*60000)return {ok:false,repeat:true,name:k?.name||'Estudiante',avatar:k?.avatar||0,minutes:st.minutes};qPush('checkin',{stationId:st.id,kidId});S.checkins.push({id:'tmp-'+uid(),kidId,stationId:st.id,date:today,game:st.game,minutes:st.minutes,ts:Date.now(),place:st.ownerId?'casa':'escuela'});return {ok:true,offline:true,name:k?.name||'Estudiante (sin conexión)',avatar:k?.avatar||0,minutes:st.minutes}}
     if(CLOUD){const r=await ok(sb.rpc('station_checkin',{p_station:st.id,p_kid:kidId}));if(r.ok)S.checkins.push({id:uid(),kidId,stationId:st.id,date:today,game:st.game,minutes:st.minutes,place:st.ownerId?'casa':'escuela'});return r}
     const k=kidOf(kidId);if(!k||!k.active)throw new Error('Carné no reconocido');const g=groupOf(k.groupId);
     if(st.ownerId){if(st.ownerId!==S.session||!(me().kidIds||[]).includes(kidId))throw new Error('Este carné no es de tus hijos')}else if(!g||g.schoolId!==st.schoolId)throw new Error('Este carné es de otra escuela');
@@ -987,7 +1034,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ev]');if
 $('fxBody').addEventListener('click',ev=>{const b=ev.target.closest('[data-ck]');if(!b)return;const id=b.dataset.ck;clAbsent=clAbsent.includes(id)?clAbsent.filter(x=>x!==id):[...clAbsent,id];b.classList.toggle('off')});
 $('fxBody').addEventListener('submit',ev=>{if(ev.target.id!=='fClass')return;ev.preventDefault();const g=G(),f=FX.find(x=>x.id===clFx);if(!g||!f)return;const min=Math.round(+$('cMin').value);if(!(min>0&&min<=120))return toast('Minutos entre 1 y 120');
   const e={groupId:g.id,date:$('cDate').value,game:$('cGame').value,min,absent:clAbsent.filter(a=>kidsIn(g.id).some(k=>k.id===a)),kind:'clase',unitId:f.u||null,lessonId:f.id};
-  act(async()=>{await db.addEntry(e);clAbsent=[]},'Clase registrada: cuenta para los METs y el programa MEP')});
+  act.queueable=true;act(async()=>{await db.addEntry(e);clAbsent=[]},'Clase registrada: cuenta para los METs y el programa MEP')});
 $('tTest').innerHTML=TESTS.map(t=>`<option value="${t.id}">${t.name} (${t.unit})</option>`).join('');
 $('fTest').addEventListener('submit',ev=>{ev.preventDefault();const k=kidOf(curKid);if(!k||!can.editKids())return;const value=+$('tVal').value;if(!(value>=0))return;
   act(async()=>{await db2.addTest({kidId:k.id,test:$('tTest').value,value,date:today});$('tVal').value=''},'Prueba guardada')});
@@ -997,7 +1044,7 @@ const CFG={url:'https://cjmdayjuzzbousbjiemt.supabase.co',key:'sb_publishable_qJ
 const params=new URLSearchParams(location.search);
 const cloudPossible=()=>!!window.supabase&&(/github\.io$/.test(location.hostname)||params.has('nube'));
 let loginMode='in';
-function setLoginMode(m){loginMode=m;document.querySelectorAll('[data-lm]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lm===m)));
+function setLoginMode(m){loginMode=m;document.querySelectorAll('[data-lm]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lm===m)));$('fStudent').hidden=m!=='student';$('fLogin').hidden=m==='student';if(m==='student'){$('lTitle').textContent='Entrar como estudiante';return}stopLoginScan();
   $('lNameBox').hidden=m==='in';$('lCodeBox').hidden=m!=='code';$('lErr').textContent='';
   $('lTitle').textContent=m==='in'?'Entrar':m==='code'?'Crear cuenta con código':'Crear la cuenta de administrador';
   $('lGo').textContent=m==='in'?'Entrar':'Crear cuenta';$('lPass').autocomplete=m==='in'?'current-password':'new-password';
@@ -1010,8 +1057,19 @@ async function showLogin(msg){showOnly('login');$('whoDemo').hidden=true;$('whoC
 async function enterCloud(){
   const {data:{user}}=await sb.auth.getUser();if(!user)return showLogin();
   try{if(!await loadCloud(user))return showLogin('code')}catch(e){return showLogin('No se pudieron cargar los datos: '+e.message)}
-  CLOUD=true;$('tabs').hidden=false;curSchool=curGroup=curKid='';renderAll();route();
+  CLOUD=true;$('tabs').hidden=false;curSchool=curGroup=curKid='';renderAll();route();updateConnection();setTimeout(flushQueue,500);
 }
+let sStream=null,sTimer=null;
+function stopLoginScan(){clearTimeout(sTimer);sTimer=null;if(sStream){sStream.getTracks().forEach(t=>t.stop());sStream=null}if($('sCam'))$('sCam').hidden=true}
+async function startLoginScan(){try{if(!navigator.mediaDevices?.getUserMedia)throw 0;sStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});$('sCam').hidden=false;const v=$('sVideo');v.srcObject=sStream;await v.play();
+  const tick=()=>{if(!sStream)return;const c=$('sCanvas');if(v.videoWidth&&typeof jsQR==='function'){const w=Math.min(640,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);const q=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});const m=q&&/^CM1:([0-9a-f-]{36})$/i.exec(q.data.trim());if(m){$('sCode').value=m[1].slice(0,8).toUpperCase();$('sCode').dataset.full=m[1];stopLoginScan();$('sPin').focus();return}}sTimer=setTimeout(tick,250)};tick()}
+  catch(e){$('sErr').textContent='No se pudo usar la cámara. Escribe el código de tu carné.'}}
+$('sScan').addEventListener('click',()=>{if(sStream)stopLoginScan();else startLoginScan()});
+$('sCode').addEventListener('input',()=>{delete $('sCode').dataset.full});
+$('fStudent').addEventListener('submit',async ev=>{ev.preventDefault();$('sErr').textContent='';const code=($('sCode').dataset.full||$('sCode').value).trim().toLowerCase(),pin=$('sPin').value.trim();
+  if(!/^([0-9a-f]{8}|[0-9a-f-]{36})$/.test(code))return $('sErr').textContent='El código tiene 8 caracteres (números y letras de la A a la F).';if(!/^\d{4,6}$/.test(pin))return $('sErr').textContent='El PIN tiene de 4 a 6 números.';
+  if(!sb)initAuth();$('sGo').disabled=true;try{const r=await fetch(CFG.url+'/functions/v1/student-pin',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+CFG.key},body:JSON.stringify({action:'login',code,pin})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)throw new Error(d.error||'No se pudo entrar');
+    const {error}=await sb.auth.setSession({access_token:d.access_token,refresh_token:d.refresh_token});if(error)throw error;$('sPin').value='';await enterCloud()}catch(e){$('sErr').textContent=isNetErr(e)?'Sin conexión. Intenta de nuevo con internet.':e.message}finally{$('sGo').disabled=false}});
 let recoveryActive=false;function showRecovery(){recoveryActive=true;showOnly('recovery');$('whoDemo').hidden=true;$('whoCloud').hidden=true;}
 function initAuth(){sb=window.supabase.createClient(CFG.url,CFG.key);sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY')showRecovery()});}
 $('resetRequest').addEventListener('click',async()=>{const email=$('lEmail').value.trim();if(!email||!$('lEmail').checkValidity()){$('resetStatus').textContent='Introduce un correo válido.';return}if(!sb)return;const b=$('resetRequest');b.disabled=true;try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?recovery=1'});$('resetStatus').textContent=error?'No se pudo solicitar el enlace. Intenta nuevamente más tarde.':'Si existe una cuenta asociada, recibirás instrucciones por correo.'}catch(e){$('resetStatus').textContent='No se pudo conectar.'}finally{b.disabled=false}});
@@ -1047,12 +1105,12 @@ $('rMin').addEventListener('input',renderQuick);
 $('rKids').addEventListener('click',ev=>{const b=ev.target.closest('.kid');if(!b)return;const id=b.dataset.id;absent=absent.includes(id)?absent.filter(a=>a!==id):[...absent,id];renderReg()});
 $('quick').addEventListener('click',ev=>{const g=G();if(!g)return;
   if(ev.target.id==='qSame'){const last=S.entries.filter(e=>e.groupId===g.id&&e.kind!=='clase').sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id))[0];if(!last)return;
-    act(async()=>{lastSaved=await db.addEntry({groupId:g.id,date:today,game:last.game,min:last.min,absent:[]})},'Recreo guardado')}
+    act.queueable=true;act(async()=>{lastSaved=await db.addEntry({groupId:g.id,date:today,game:last.game,min:last.min,absent:[]})},'Recreo guardado')}
   if(ev.target.id==='qUndo'&&lastSaved){const id=lastSaved.id;act(async()=>{await db.delEntry(id);lastSaved=null},'Registro deshecho')}});
 $('fReg').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g||!kidsIn(g.id).length)return toast('Primero agrega niños al grupo');const min=Math.round(+$('rMin').value);if(!(min>0&&min<=120))return toast('Minutos entre 1 y 120');
   const e={groupId:g.id,date:$('rDate').value,game:$('rGame').value,min,absent:absent.filter(a=>kidsIn(g.id).some(k=>k.id===a))};
-  act(async()=>{lastSaved=await db.addEntry(e);absent=[]},'Recreo guardado')});
-$('rRest').addEventListener('click',()=>{const g=G();if(!g)return;act(()=>db.addRest(g.id,$('rDate').value),'Día marcado sin recreo')});
+  act.queueable=true;act(async()=>{lastSaved=await db.addEntry(e);absent=[]},'Recreo guardado')});
+$('rRest').addEventListener('click',()=>{const g=G();if(!g)return;act.queueable=true;act(()=>db.addRest(g.id,$('rDate').value),'Día marcado sin recreo')});
 $('tRecent').addEventListener('click',ev=>{const id=ev.target.dataset?.del;if(!id)return;act(async()=>{await db.delEntry(id);if(lastSaved?.id===id)lastSaved=null},'Registro borrado')});
 $('wPrev').addEventListener('click',()=>{wStart=addDays(wStart,-7);lastLit=-1;renderWeek();renderProfiles()});
 $('wNext').addEventListener('click',()=>{wStart=addDays(wStart,7);lastLit=-1;renderWeek();renderProfiles()});
@@ -1104,7 +1162,7 @@ $('xReset').addEventListener('click',()=>{$('xConfirm').hidden=false});
 $('xNo').addEventListener('click',()=>{$('xConfirm').hidden=true});
 $('xYes').addEventListener('click',()=>{S={v:3,users:[{id:'u-admin',name:'Administrador',role:'admin'}],session:'u-admin',schools:[],groups:[],kids:[],entries:[],rest:[],obs:[],stations:[],checkins:[],evals:{},unitEvals:{},tests:[]};curSchool=curGroup=curKid='';save();$('xConfirm').hidden=true;renderAll();toast('Todo borrado')});
 $('fObs').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g)return;const n=id=>Math.max(0,Math.round(+$(id).value||0));const o={groupId:g.id,date:$('oDate').value,zone:$('oZone').value.trim()||'Patio',sed:n('oSed'),walk:n('oWalk'),vig:n('oVig')};if(!(o.sed+o.walk+o.vig))return toast('Cuenta al menos un niño');
-  act(async()=>{await db.addObs(o);['oSed','oWalk','oVig'].forEach(i=>$(i).value=0)},'Barrido guardado')});
+  act.queueable=true;act(async()=>{await db.addObs(o);['oSed','oWalk','oVig'].forEach(i=>$(i).value=0)},'Barrido guardado')});
 const csv=rows=>rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n;]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}).join(',')).join('\n');
 $('xReg').addEventListener('click',()=>{const rows=[['fecha','centro','tipo','ciudad','grupo','nino_id','edad','banda_edad','juego','actividad_oficial','codigo','minutos','mety','intensidad','minutos_activos','mety_h']];
   const okG=new Set(scopeGroups().map(g=>g.id));S.entries.forEach(e=>{const g=groupOf(e.groupId),s=g&&school(g.schoolId),gm=GAME[e.game];if(!g||!gm||!okG.has(g.id))return;S.kids.filter(k=>k.groupId===g.id).forEach(k=>{const c=kidEntry(k,e);if(!c)return;const b=band(k.age);rows.push([e.date,s?.name||'',s?.kind||'',s?.canton||'',g.name,k.id,k.age,BANDS[b],gm.name,gm.off,gm.code+(b+2),e.min,c.mety,level(c.mety)[0],c.active,c.metyh.toFixed(2)])})});
@@ -1120,6 +1178,35 @@ function renderModuleSummaries(){ $('bulkBox').hidden=role()!=='admin';
  const g=G();$('moveSummary').innerHTML=can.register()&&g?moduleKpis([[S.entries.filter(e=>e.groupId===g.id&&e.date===ymd(new Date())&&e.kind!=='clase').length,'Recreos registrados hoy'],[kidsIn(g.id).length,'Estudiantes activos del grupo'],[S.stations.filter(x=>x.active&&x.schoolId===g.schoolId).length,'Estaciones activas del centro']]):'';
  $('adminSummary').innerHTML=can.centros()?moduleKpis([[scopeSchools().length,'Centros accesibles'],[scopeGroups().length,'Grupos accesibles']]):'';
 }
+async function pinCall(action,extra){const {data:{session}}=await sb.auth.getSession();const r=await fetch(CFG.url+'/functions/v1/student-pin',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(session?.access_token||'')},body:JSON.stringify({action,...extra})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Error');return d}
+let pinCache={};
+async function renderAccess(k){const canPin=['admin','profesor','tutor'].includes(role())&&!!k;$('pinBox').hidden=!canPin;$('rightsBox').hidden=!(role()==='tutor'&&k);$('pCode').textContent=k?'Código: '+k.id.slice(0,8).toUpperCase():'';
+  if(!k)return;if(role()==='tutor'){const req=(S.requests||[]).find(r=>r.kid_id===k.id&&r.status==='pendiente');$('rStatus').textContent=req?'Solicitud de eliminación pendiente desde '+nice(ymd(new Date(req.created_at)))+'.':'';$('rDelete').disabled=!!req}
+  if(!canPin)return;if(!k.consent){$('pinState').textContent='Primero se necesita el consentimiento del encargado.';$('pinSet').disabled=true;return}$('pinSet').disabled=false;
+  if(!CLOUD){$('pinState').textContent=k.pinDemo?'Acceso activo (demostración).':'Sin acceso con PIN todavía.';return}
+  if(pinCache[k.id]===undefined){$('pinState').textContent='Consultando…';try{pinCache[k.id]=!!(await ok(sb.rpc('kid_has_pin',{p_kid:k.id})))}catch(e){pinCache[k.id]=null}}
+  $('pinState').textContent=pinCache[k.id]?'Acceso activo. Puedes cambiar el PIN o quitar el acceso.':pinCache[k.id]===null?'No se pudo consultar el estado.':'Sin acceso con PIN todavía.'}
+$('pinSet').addEventListener('click',async()=>{const k=kidOf(curKid),pin=$('pinNew').value.trim();if(!k)return;if(!/^\d{4,6}$/.test(pin))return toast('El PIN debe tener de 4 a 6 dígitos');
+  if(!CLOUD){k.pinDemo=true;save();$('pinNew').value='';renderAccess(k);return toast('PIN activado (demostración)')}
+  try{const d=await pinCall('setup',{kid_id:k.id,pin});pinCache[k.id]=true;$('pinNew').value='';renderAccess(k);toast('Acceso activo. Código del carné: '+d.code)}catch(e){toast(e.message)}});
+$('pinRevoke').addEventListener('click',async()=>{const k=kidOf(curKid);if(!k)return;if(!CLOUD){k.pinDemo=false;save();renderAccess(k);return toast('Acceso quitado')}try{await pinCall('revoke',{kid_id:k.id});pinCache[k.id]=false;renderAccess(k);toast('Acceso quitado')}catch(e){toast(e.message)}});
+function kidExport(k){const ents=S.entries.filter(e=>e.groupId===k.groupId&&!e.absent.includes(k.id)).map(e=>({fecha:e.date,tipo:e.kind,juego:GAME[e.game]?.name||e.game,minutos:e.min}));
+  return {generado:new Date().toISOString(),plataforma:'AVATAR',estudiante:{codigo:k.id,nombre:k.name,edad:k.age,grupo:groupOf(k.groupId)?.name||'',centro:school(groupOf(k.groupId)?.schoolId)?.name||'',consentimiento:!!k.consent,avatar:AV[k.avatar%AV.length][0],preferencias:k.prefs||{}},
+    recreos_y_clases:ents,estaciones:S.checkins.filter(c=>c.kidId===k.id).map(c=>({fecha:c.date,lugar:c.place||'escuela',juego:GAME[c.game]?.name||c.game,minutos:c.minutes})),
+    evaluaciones_fichas:Object.entries(S.evals).filter(([key])=>key.startsWith(k.id+'|')).map(([key,l])=>({ficha:key.split('|')[1],nivel:l})),
+    evaluaciones_unidades:Object.entries(S.unitEvals).filter(([key])=>key.startsWith(k.id+'|')).map(([key,l])=>({unidad:key.split('|')[1],nivel:l})),
+    pruebas_fisicas:S.tests.filter(t=>t.kidId===k.id).map(t=>({fecha:t.date,prueba:t.test,valor:t.value})),
+    nota:'Minutos registrados por la escuela o la familia; son estimaciones, no mediciones con sensores.'}}
+function downloadText(name,text,type){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+$('rDownload').addEventListener('click',()=>{const k=kidOf(curKid);if(!k)return;downloadText('avatar-datos-'+k.name.replace(/[^\wáéíóúñ-]+/gi,'_')+'.json',JSON.stringify(kidExport(k),null,2),'application/json')});
+$('rDelete').addEventListener('click',()=>{$('rConfirm').hidden=false});$('rNo').addEventListener('click',()=>{$('rConfirm').hidden=true});
+$('rYes').addEventListener('click',()=>{const k=kidOf(curKid);if(!k)return;$('rConfirm').hidden=true;
+  act(async()=>{const row={kid_id:k.id,kid_name:k.name,requested_by:S.session,status:'pendiente'};if(CLOUD){const r=await ok(sb.from('data_requests').insert(row).select().single());S.requests=[r,...(S.requests||[])]}else{S.requests=[{...row,id:uid(),created_at:new Date().toISOString()},...(S.requests||[])]}},'Solicitud enviada al administrador')});
+function renderRequests(){const box=$('reqBox');if(!box)return;const show=role()==='admin';box.hidden=!show;if(!show)return;const pend=(S.requests||[]).filter(r=>r.status==='pendiente');
+  $('reqList').innerHTML=pend.length?pend.map(r=>'<div class="reqrow"><div><strong>'+esc(r.kid_name)+'</strong><div class="muted">Pedido el '+esc(nice(ymd(new Date(r.created_at))))+'</div></div><div class="row"><button type="button" data-req-ok="'+esc(r.id)+'">Eliminar datos</button><button type="button" class="ghost" data-req-no="'+esc(r.id)+'">Rechazar</button></div></div>').join(''):'<p class="muted">No hay solicitudes pendientes.</p>'}
+$('reqList').addEventListener('click',ev=>{const okId=ev.target.dataset?.reqOk,noId=ev.target.dataset?.reqNo,id=okId||noId;if(!id)return;const r=(S.requests||[]).find(x=>x.id===id);if(!r)return;
+  if(okId&&ev.target.dataset.confirm!=='1'){ev.target.dataset.confirm='1';ev.target.textContent='Confirmar: no se puede deshacer';return}
+  act(async()=>{if(CLOUD)await ok(sb.rpc('resolve_data_request',{p_id:id,p_approve:!!okId,p_note:null}));r.status=okId?'completada':'rechazada';if(okId){S.kids=S.kids.filter(k=>k.id!==r.kid_id);S.checkins=S.checkins.filter(c=>c.kidId!==r.kid_id);S.tests=S.tests.filter(t=>t.kidId!==r.kid_id);for(const m of [S.evals,S.unitEvals])for(const key of Object.keys(m))if(key.startsWith(r.kid_id+'|'))delete m[key]}},okId?'Datos eliminados':'Solicitud rechazada')});
 function renderFamily(){
  if(role()!=='tutor'){$('familySummary').innerHTML='';return}
  const start=monday(ymd(new Date())),end=addDays(start,6);
@@ -1130,18 +1217,48 @@ $('familySummary').addEventListener('click',e=>{const b=e.target.closest('[data-
 $('fxSearch').addEventListener('input',()=>renderClases());
 $('dDownload').addEventListener('click',()=>{if(!can.panel())return;const safe=v=>/^[=+@\-\t\r\n]/.test(String(v))?"'"+v:v;const rows=panelRows.filter(r=>r.kids>=5).map(r=>[r.ws,safe(school(r.school)?.name||''),safe(r.name),r.kids,r.act.toFixed(1),r.days,r.rec,r.part==null?'':(r.part*100).toFixed(0)]);const blob=new Blob(['\ufeff'+csv([['semana','centro','grupo','ninos','min_activos_por_nino_dia','dias_con_registro','recreos','participacion'],...rows])],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='avatar-panel.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 let bulkRows=[],bulkGroup='',annualRows=[];
-$('bulkPreview').addEventListener('click',async()=>{bulkRows=[];$('bulkCommit').disabled=true;const g=G(),f=$('bulkFile').files[0];if(role()!=='admin'||!g||!f){$('bulkStatus').textContent='Selecciona grupo y archivo CSV.';return}if(f.size>1000000){$('bulkStatus').textContent='Archivo demasiado grande.';return}const raw=(await f.text()).replace(/^\uFEFF/,'').trim().split(/\r?\n/),sep=raw[0].includes(';')?';':',';const lines=raw.map(l=>l.split(sep).map(x=>x.trim()));if(lines[0].map(x=>x.toLowerCase()).join(',')!=='nombre,edad'){$('bulkStatus').textContent='Encabezado requerido: nombre,edad';return}const seen=new Set(kidsIn(g.id).map(k=>k.name.toLowerCase()+'|'+k.age));let bad=0;for(const row of lines.slice(1)){const [name,age]=row,key=name?.toLowerCase()+'|'+Number(age);if(row.length!==2||!name||name.length>80||!Number.isInteger(+age)||+age<6||+age>17||seen.has(key)){bad++;continue}seen.add(key);bulkRows.push({name,age:+age})}bulkGroup=g.id;$('bulkStatus').textContent=bulkRows.length+' filas válidas; '+bad+' rechazadas o duplicadas. Máximo 200 por lote.';$('bulkCommit').disabled=!bulkRows.length||bulkRows.length>200});
-$('bulkCommit').addEventListener('click',async()=>{if(role()!=='admin'||G()?.id!==bulkGroup||!bulkRows.length||bulkRows.length>200)return;$('bulkCommit').disabled=true;let n=0;try{for(const row of bulkRows){if(kidsIn(bulkGroup).some(k=>k.name.toLowerCase()===row.name.toLowerCase()&&k.age===row.age))continue;await db.addKid({...row,groupId:bulkGroup,avatar:0,consent:false,active:true});n++;save()}}catch(e){$('bulkStatus').textContent='Importación parcial: '+n+' guardados. '+e.message;renderAll();return}$('bulkStatus').textContent=n+' estudiantes matriculados sin cuenta ni consentimiento.';bulkRows=[];renderAll()});
+function parseCSV(text){const rows=[];let row=[],f='',q=false;const sep=(text.split(/\r?\n/)[0].match(/;/g)||[]).length>(text.split(/\r?\n/)[0].match(/,/g)||[]).length?';':',';
+  for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===sep){row.push(f.trim());f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f.trim());rows.push(row);row=[];f=''}else f+=c}
+  if(f||row.length){row.push(f.trim());rows.push(row)}return rows.filter(r=>r.some(x=>x!==''))}
+$('bulkTemplate').addEventListener('click',()=>downloadText('avatar-plantilla-matricula.csv','\ufeff'+csv([['nombre','edad','correo_encargado'],['Valeria Mora',9,'mama.valeria@correo.com'],['Pérez, Ana',10,''],['Mateo Rojas',11,'encargado.mateo@correo.com']]),'text/csv'));
+$('bulkPreview').addEventListener('click',async()=>{bulkRows=[];$('bulkCommit').disabled=true;$('bulkInvites').innerHTML='';const g=G(),f=$('bulkFile').files[0];if(role()!=='admin'||!g||!f){$('bulkStatus').textContent='Selecciona grupo y archivo CSV.';return}if(f.size>1000000){$('bulkStatus').textContent='Archivo demasiado grande.';return}
+  const lines=parseCSV((await f.text()).replace(/^\uFEFF/,''));const head=(lines[0]||[]).map(x=>x.toLowerCase().trim());const iN=head.indexOf('nombre'),iE=head.indexOf('edad'),iM=head.indexOf('correo_encargado');
+  if(iN<0||iE<0){$('bulkStatus').textContent='Encabezado requerido: nombre,edad (y opcional correo_encargado). Descarga la plantilla.';return}
+  const seen=new Set(kidsIn(g.id).map(k=>k.name.toLowerCase()+'|'+k.age)),errs=[];
+  lines.slice(1).forEach((row,i)=>{const name=(row[iN]||'').replace(/\s+/g,' ').trim(),age=Number(row[iE]),mail=iM>=0?(row[iM]||'').trim():'',key=name.toLowerCase()+'|'+age,n=i+2;
+    if(!name||name.length>80)return errs.push('Fila '+n+': nombre vacío o muy largo');if(!Number.isInteger(age)||age<6||age>17)return errs.push('Fila '+n+': edad debe ser 6 a 17');
+    if(mail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail))return errs.push('Fila '+n+': correo no válido');if(seen.has(key))return errs.push('Fila '+n+': ya existe en el grupo');seen.add(key);bulkRows.push({name,age,mail})});
+  if(bulkRows.length>200){bulkRows=[];$('bulkStatus').textContent='Máximo 200 estudiantes por archivo.';return}
+  bulkGroup=g.id;$('bulkStatus').textContent=bulkRows.length+' filas válidas'+(bulkRows.filter(r=>r.mail).length?' ('+bulkRows.filter(r=>r.mail).length+' con correo de encargado)':'')+'.'+(errs.length?'\n'+errs.slice(0,15).join('\n')+(errs.length>15?'\n…':''):'');$('bulkCommit').disabled=!bulkRows.length});
+$('bulkCommit').addEventListener('click',async()=>{if(role()!=='admin'||G()?.id!==bulkGroup||!bulkRows.length||bulkRows.length>200)return;$('bulkCommit').disabled=true;let n=0;const invites=[];
+  try{for(const row of bulkRows){if(kidsIn(bulkGroup).some(k=>k.name.toLowerCase()===row.name.toLowerCase()&&k.age===row.age))continue;const k=await db.addKid({name:row.name,age:row.age,groupId:bulkGroup,avatar:Math.floor(Math.random()*AV.length),consent:false,active:true});n++;
+    if(row.mail){if(CLOUD){const inv=await ok(sb.from('invitations').insert({name:'Encargado de '+row.name,role:'tutor',kid_ids:[k.id]}).select().single());S.invites=[inv,...(S.invites||[])];invites.push({...row,code:inv.code})}else invites.push({...row,code:Math.random().toString(36).slice(2,10).toUpperCase()})}save()}}
+  catch(e){$('bulkStatus').textContent='Importación parcial: '+n+' guardados. '+e.message;renderAll();return}
+  $('bulkStatus').textContent=n+' estudiantes matriculados sin consentimiento todavía.'+(invites.length?' Se generaron '+invites.length+' códigos para encargados.':'');
+  const url=location.origin+location.pathname;$('bulkInvites').innerHTML=invites.length?'<div class="scroll"><table><thead><tr><th>Estudiante</th><th>Correo del encargado</th><th>Código</th></tr></thead><tbody>'+invites.map(i=>'<tr><td>'+esc(i.name)+'</td><td>'+esc(i.mail)+'</td><td><strong>'+esc(i.code)+'</strong></td></tr>').join('')+'</tbody></table></div><div class="row"><button type="button" class="ghost" id="bulkInvDl">Descargar códigos (CSV)</button></div>':'';
+  if(invites.length)$('bulkInvDl').onclick=()=>downloadText('avatar-codigos-encargados.csv','\ufeff'+csv([['estudiante','correo_encargado','codigo','mensaje'],...invites.map(i=>[i.name,i.mail,i.code,'Hola: te invitamos a AVATAR para acompañar a '+i.name+'. Entra a '+url+', toca «Tengo un código», escribe '+i.code+', crea tu contraseña y registra el consentimiento.'])]),'text/csv');
+  bulkRows=[];renderAll()});
 let planScope='',planMemory={};
 function planKey(){return [S.session,G()?.id,new Date().getFullYear()].join('|')}
 function drawPlan(){const key=planKey();if(planScope!==key){$('planResult').innerHTML='';return} $('planResult').innerHTML=annualRows.map((f,i)=>'<div class="planrow"><strong>'+esc(f.t)+'<br><small class="muted">Ciclo '+f.c+' · semana '+esc(String(f.w))+'</small></strong><input type="date" aria-label="Fecha prevista" data-plan-date="'+i+'" value="'+esc(f.date||'')+'"><select aria-label="Estado de planificación" data-plan-state="'+i+'">'+['prevista','reprogramada','realizada'].map(x=>'<option '+(x===f.status?'selected':'')+'>'+x+'</option>').join('')+'</select></div>').join('')}
 $('planGenerate').addEventListener('click',()=>{const g=G();if(!can.classes()||!g?.grade||!FX)return toast('Selecciona grupo con grado y contenido cargado');planScope=planKey();annualRows=FX.filter(f=>f.age===contentAge(g)).sort((a,b)=>a.c-b.c||a.w-b.w).map(f=>({...f,date:'',status:'prevista'}));drawPlan();$('planStatus').textContent='Propuesta editable. Marcar realizada no crea un registro de clase.'});
 $('planResult').addEventListener('change',e=>{if(!can.classes()||planScope!==planKey())return;const d=e.target.dataset;if(d.planDate!==undefined&&annualRows[+d.planDate])annualRows[+d.planDate].date=e.target.value;if(d.planState!==undefined&&annualRows[+d.planState])annualRows[+d.planState].status=e.target.value});
-$('planSave').addEventListener('click',()=>{if(!can.classes()||planScope!==planKey()||!annualRows.length)return;planMemory[planScope]=JSON.stringify(annualRows);if(!CLOUD){S.demoPlans=S.demoPlans||{};S.demoPlans[planScope]=planMemory[planScope];save()}$('planStatus').textContent=CLOUD?'Guardado durante esta sesión; sincronización pendiente.':'Guardado en la demostración local.'});
-$('planRestore').addEventListener('click',()=>{if(!can.classes())return;planScope=planKey();const raw=planMemory[planScope]||(!CLOUD&&S.demoPlans?.[planScope]);if(!raw)return toast('No hay plan guardado');annualRows=JSON.parse(raw);drawPlan()});
+$('planSave').addEventListener('click',()=>{const g=G();if(!can.classes()||!g||planScope!==planKey()||!annualRows.length)return;const year=new Date().getFullYear(),rows=annualRows.map(f=>({id:f.id,date:f.date||'',status:f.status||'prevista'}));
+  if(CLOUD)return act(async()=>{await ok(sb.from('group_plans').upsert({group_id:g.id,year,rows,updated_at:new Date().toISOString()}));S.plans=S.plans||{};S.plans[g.id+'|'+year]=rows;$('planStatus').textContent='Plan guardado en la nube. Lo verán los profesores del grupo en cualquier dispositivo.'},'Plan anual guardado');
+  S.demoPlans=S.demoPlans||{};S.demoPlans[g.id+'|'+year]=rows;save();$('planStatus').textContent='Guardado en la demostración local.'});
+function storedPlan(g){const k=g.id+'|'+new Date().getFullYear();return CLOUD?(S.plans||{})[k]:((S.demoPlans||{})[k]||null)}
+function rowsFromStored(raw){if(typeof raw==='string'){try{raw=JSON.parse(raw)}catch(e){return []}}return (raw||[]).map(r=>{const f=r.t?r:FX.find(x=>x.id===r.id);return f?{...f,date:r.date||'',status:r.status||'prevista'}:null}).filter(Boolean)}
+$('planRestore').addEventListener('click',async()=>{const g=G();if(!can.classes()||!g)return;if(!FX)await loadContent();planScope=planKey();const raw=storedPlan(g);if(!raw)return toast('No hay plan guardado para este grupo');annualRows=rowsFromStored(raw);drawPlan();$('planStatus').textContent='Plan recuperado.'});
 
 $('planDownload').addEventListener('click',()=>{if(!can.classes()||planScope!==planKey()||!annualRows.length)return;const safe=v=>/^[=+@-]/.test(String(v))?"'"+v:v;const url=URL.createObjectURL(new Blob(['\ufeff'+csv([['ciclo','semana','ficha','competencia','fecha prevista','estado'],...annualRows.map(f=>[f.c,f.w,safe(f.t),safe(f.d),f.date||'',f.status||'prevista'])])],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='avatar-plan-anual.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
-$('reportPdf').addEventListener('click',()=>{if(!can.panel())return;const el=$('reportPrint');el.innerHTML='<h1>AVATAR · Informe institucional</h1><p>Actividad registrada, no medición directa. Grupos de menos de cinco excluidos.</p>'+$('dKpis').innerHTML+'<table>'+$('dTable').innerHTML+'</table>';el.hidden=false;document.body.classList.add('avatar-report');window.print();document.body.classList.remove('avatar-report');el.hidden=true});
+$('reportPdf').addEventListener('click',()=>{if(!can.panel())return;const el=$('reportPrint'),sid=$('dSchool').value,sc=sid==='*'?null:school(sid),fecha=new Date().toLocaleDateString('es-CR',{day:'numeric',month:'long',year:'numeric'});
+  el.innerHTML='<h1>AVATAR · Informe de ejecución del programa de Educación Física</h1><p><strong>Centro:</strong> '+esc(sc?sc.kind+' '+sc.name:'Todos los centros')+(sc?.canton?' · '+esc(sc.canton):'')+'<br><strong>Fecha de emisión:</strong> '+esc(fecha)+'<br><strong>Periodo:</strong> últimas '+esc($('dWeeks').value)+' semanas</p>'
+   +'<p>Actividad registrada por el centro, no medición directa con sensores. Valores METy del Compendio juvenil 2018. Grupos de menos de cinco estudiantes excluidos de las cifras.</p>'
+   +'<h2>Indicadores</h2><div class="kpis">'+$('dKpis').innerHTML+'</div><h2>Minutos activos por grupo y semana</h2><table>'+$('dTable').innerHTML+'</table>'
+   +'<h2>Ejecución del programa del MEP por unidad</h2><table>'+$('dMep').innerHTML+'</table>'
+   +'<p style="font-size:12px">Programas: I y II Ciclos (2013); III Ciclo y Educación Diversificada (2011). La alineación de las fichas con las unidades es una propuesta pendiente de revisión por docentes de Educación Física.</p>'
+   +'<div class="report-sign"><div>Docente de Educación Física</div><div>Dirección del centro educativo</div></div>';
+  el.hidden=false;document.body.classList.add('avatar-report');try{window.print()}catch(e){toast('Usa la opción Imprimir de tu navegador')}document.body.classList.remove('avatar-report');el.hidden=true});
 function renderCooperativePanel(rows){const week=monday(ymd(new Date())),eligible=rows.filter(r=>r.ws===week&&r.kids>=5),goal=3,met=eligible.filter(r=>r.days>=goal).length;$('coopPanel').innerHTML='<h3>Reto cooperativo · Semana de movimiento</h3><p>Objetivo compartido de registro: tres días escolares documentados por grupo. No equivale a tres días de actividad efectiva.</p><strong>'+met+' de '+eligible.length+' grupos con objetivo de registro alcanzado</strong><div class="studentprogress"><i style="width:'+(eligible.length?met/eligible.length*100:0)+'%"></i></div><p class="muted">Solo grupos publicables. Sin clasificación ni comparación individual.</p>'}
 $('competencyPrint').addEventListener('click',()=>{const k=kidOf(curKid),u=me();if(!k||!k.active||!FX||!(role()==='admin'||(role()==='profesor'&&scopeGroups().some(g=>g.id===k.groupId))||(['tutor','estudiante'].includes(role())&&u?.kidIds?.includes(k.id)&&(role()!=='estudiante'||k.consent))))return;const fs=FX.filter(f=>okLevel(S.evals[k.id+'|'+f.id]));const el=$('reportPrint');el.innerHTML='<h1>AVATAR · Constancia de seguimiento</h1><p>'+esc(k.name)+' · '+esc(ymd(new Date()))+'</p><p>Documento informativo, no certificación oficial del MEP. Competencias registradas por el docente en el historial disponible.</p><ul>'+fs.map(f=>'<li>'+esc(f.t)+' · '+esc(f.d)+'</li>').join('')+'</ul>';const host=el.parentNode,anchor=el.nextSibling;document.body.appendChild(el);el.hidden=false;document.body.classList.add('avatar-report');try{window.print()}finally{document.body.classList.remove('avatar-report');el.hidden=true;host.insertBefore(el,anchor)}});
 const VIEWS=['inicio','familia','panel','registrar','estaciones','clases','semana','perfiles','centros','observar','catalogo','exportar','usuarios'];
@@ -1151,7 +1268,7 @@ function renderStudentExperience(k,student){$('studentCalendar').hidden=!student
  for(const n of names)$('student-'+n).classList.toggle('studentpane',student);
  $('studentDays').hidden=!student;$('studentStats').open=!student;
  if(!student){for(const n of names)$('student-'+n).hidden=['resumen','logros','academia'].includes(n);return}
- if(studentLast!==k.id){studentPane='resumen';studentLast=k.id;$('studentAccent').value='forest';$('studentWear').value='none';$('studentKit').value='teal';calMonth=ymd(new Date()).slice(0,7);calSelected=ymd(new Date());$('academyDetail').innerHTML=''}
+ if(studentLast!==k.id){studentPane='resumen';studentLast=k.id;const pf=k.prefs||{};$('studentAccent').value=pf.theme||'forest';$('studentWear').value=pf.wear||'none';$('studentKit').value=pf.kit||'teal';$('studentHero').dataset.accent=$('studentAccent').value;calMonth=ymd(new Date()).slice(0,7);calSelected=ymd(new Date());$('academyDetail').innerHTML=''}
  const start=monday(ymd(new Date())),end=addDays(start,6),dates=Array.from({length:7},(_,i)=>addDays(start,i));
  const entries=S.entries.filter(e=>e.groupId===k.groupId&&!e.absent.includes(k.id)&&GAME[e.game]);
  const checks=S.checkins.filter(c=>c.kidId===k.id&&GAME[c.game]);
@@ -1187,6 +1304,8 @@ function shiftCalendar(n){const [y,m]=calMonth.split('-').map(Number),d=new Date
 $('calPrev').addEventListener('click',()=>shiftCalendar(-1));$('calNext').addEventListener('click',()=>shiftCalendar(1));$('calGrid').addEventListener('click',e=>{const b=e.target.closest('[data-cal]');if(!b||role()!=='estudiante')return;calSelected=b.dataset.cal;renderCalendar()});
 function renderEvolvedAvatar(k,stage){const kit={teal:'#159b87',blue:'#5086d9',gold:'#d99b2c'}[$('studentKit').value]||'#159b87',wear=$('studentWear').value,face=avatar(k.avatar,60).replace('class="av"','').replace('width="60" height="60"','x="30" y="8" width="60" height="60"');const extras=wear==='cap'?'<path d="M35 25q25-25 50 0v6H35z" fill="'+kit+'"/><path d="M66 31h27" stroke="'+kit+'" stroke-width="6" stroke-linecap="round"/>':wear==='scarf'?'<path d="M39 65h42v8H39zM71 73l12 20-12 3-9-23z" fill="#ffc93c"/>':wear==='medal'?'<path d="M48 69l12 17 12-17" stroke="#f0c14d" stroke-width="5" fill="none"/><circle cx="60" cy="89" r="7" fill="#ffc93c"/>':'';const wings=stage>=3?'<path d="M38 68L12 88l15 18 20-22M82 68l26 20-15 18-20-22" fill="'+kit+'" opacity=".7"/>':'';const crown=stage===4?'<path d="M43 14l-4-9 12 4 9-7 9 7 12-4-4 9z" fill="#ffc93c"/>':'';$('pAvatar').innerHTML='<svg class="av" viewBox="0 0 120 140" role="img" aria-label="Avatar etapa '+stage+'"><ellipse cx="60" cy="129" rx="35" ry="7" fill="#000" opacity=".15"/>'+wings+'<path d="M41 103v20h15v-20M64 103v20h15v-20" fill="#203b50"/><path d="M38 68q22-11 44 0l10 35q-32 15-64 0z" fill="'+kit+'"/><path d="M40 77l-14 20M80 77l14 20" stroke="'+kit+'" stroke-width="12" stroke-linecap="round"/>'+face+crown+extras+(stage>=2?'<path d="M54 83h12l-6 12z" fill="#ffffff"/>':'')+'</svg>'}
 for(const id of ['studentWear','studentKit'])$(id).addEventListener('change',()=>{const k=kidOf(curKid);if(role()==='estudiante'&&k)renderEvolvedAvatar(k,Number($('studentHero').dataset.stage)||1)});
+let prefTimer=null;for(const id of ['studentAccent','studentWear','studentKit'])$(id).addEventListener('change',()=>{const k=kidOf(curKid);if(!k)return;const p={theme:$('studentAccent').value,wear:$('studentWear').value,kit:$('studentKit').value};k.prefs={...(k.prefs||{}),...p};
+  if(!CLOUD){save();return}clearTimeout(prefTimer);prefTimer=setTimeout(async()=>{try{await ok(sb.rpc('set_kid_prefs',{p_kid:k.id,p_prefs:p}))}catch(e){toast('No se pudo guardar tu personaje: '+e.message)}},600)});
 
 function renderHome(show){
  const rl=role();
@@ -1213,7 +1332,7 @@ function route(){if($('tabs').hidden)return;const show=applyRole();let v=VIEWS.i
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   document.querySelector('.ctx').hidden=['inicio','familia','catalogo','usuarios','panel'].includes(v)||['tutor','estudiante'].includes(role());if(v!=='estaciones')stopKiosk();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
   if(v==='inicio'&&role()==='estudiante'){history.replaceState(null,'','#perfiles');return route()}if(v==='perfiles')renderProfiles();if(v==='inicio')renderHome(show);if(v==='familia')renderFamily();if(v==='semana'){lastLit=-1;renderWeek()}if(v==='panel')renderPanel();if(v==='clases')renderClases();if(v==='estaciones')renderStations()}
-function updateConnection(){ $('connectionStatus').textContent=navigator.onLine?'':'Sin conexión · cambios en nube no disponibles';}window.addEventListener('online',updateConnection);window.addEventListener('offline',updateConnection);updateConnection();window.addEventListener('hashchange',route);if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+function updateConnection(){const n=CLOUD?qLoad().length:0;$('connectionStatus').innerHTML=(navigator.onLine?'':'Sin conexión · los registros se guardan en este dispositivo')+(n?'<span class="qbadge">'+n+' por enviar</span>':'');if(navigator.onLine&&n)flushQueue()}window.addEventListener('online',updateConnection);window.addEventListener('offline',updateConnection);updateConnection();window.addEventListener('hashchange',route);if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 const mapObs=new ResizeObserver(()=>{if(!$('v-semana').hidden&&G()){const l=lastLit;lastLit=-1;drawMap(Math.max(0,l),G())}if(!$('v-panel').hidden&&lastSeries.length)drawTrend(lastSeries)});mapObs.observe($('map'));mapObs.observe($('dChart'));
 renderCat();
 (async()=>{let demo=false;try{demo=sessionStorage.getItem('cm-demo')==='1'}catch(e){}
