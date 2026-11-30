@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cazadora de METs</title>
+<title>AVATAR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -93,8 +93,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 </head>
 <body>
 <header>
-  <h1>Cazadora de METs</h1>
-  <p>Cada niño tiene su perfil, pertenece a un grupo y cada grupo a una escuela o colegio. El docente registra el recreo en un minuto y el sendero se ilumina en silencio.</p>
+  <h1>AVATAR</h1>
+  <p>Alfabetización física de 6 a 21 años: cada niño con su avatar, sus escalones y sus minutos activos en la escuela y en la casa.</p>
   <div class="who" id="whoDemo"><label for="uSel">Entrar como</label><select id="uSel"></select><span class="demo-tag" id="demoTag">Modo demostración: datos solo en este navegador</span><button type="button" class="light" id="goCloud" hidden>Entrar con mi cuenta</button></div>
   <div class="who" id="whoCloud" hidden><span id="meName"></span><button type="button" class="light" id="logout">Salir</button></div>
   <nav id="tabs">
@@ -1075,7 +1075,7 @@ $('fUser').addEventListener('submit',ev=>{ev.preventDefault();const r=$('uRole')
   if(x)return act(async()=>{await ok(sb.rpc('admin_update_user',{p_user:x.id,p_name:d.name,p_role:r,p_school:d.schoolId||null,p_groups:d.groupIds||[],p_kids:d.kidIds||[]}));Object.assign(x,d);resetUser()},'Usuario actualizado');
   act(async()=>{const inv=await ok(sb.from('invitations').insert({name:d.name,role:r,school_id:r==='director'?d.schoolId:null,group_ids:d.groupIds||[],kid_ids:d.kidIds||[]}).select().single());
     S.invites=[inv,...(S.invites||[])];$('invBox').hidden=false;$('invCode').textContent=inv.code;
-    $('invMsg').textContent=`Hola ${d.name}: te invito a Cazadora de METs como ${ROLE[r].toLowerCase()}. Entra a ${appUrl()}, toca «Tengo un código», escribe el código ${inv.code} y crea tu contraseña.`;resetUser()},'Código creado')});
+    $('invMsg').textContent=`Hola ${d.name}: te invito a AVATAR como ${ROLE[r].toLowerCase()}. Entra a ${appUrl()}, toca «Tengo un código», escribe el código ${inv.code} y crea tu contraseña.`;resetUser()},'Código creado')});
 $('invCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('invMsg').textContent);toast('Mensaje copiado')}catch(e){toast('Selecciona el texto y cópialo')}});
 $('uDel').addEventListener('click',()=>{const id=$('uId').value,x=S.users.find(u=>u.id===id);if(!x||x.id===S.session)return;if(x.role==='admin'&&S.users.filter(u=>u.role==='admin').length<2)return toast('Debe quedar al menos un administrador');
   if(CLOUD)return act(async()=>{await ok(sb.rpc('remove_user',{p_user:id}));S.users=S.users.filter(u=>u.id!==id);resetUser()},'Acceso eliminado');
