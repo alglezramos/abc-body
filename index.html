@@ -112,7 +112,7 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
   <p>Alfabetización física de 6 a 21 años: cada niño con su avatar, sus escalones y sus minutos activos en la escuela y en la casa.</p>
   <div class="who" id="whoDemo"><label for="uSel">Entrar como</label><select id="uSel"></select><span class="demo-tag" id="demoTag">Modo demostración: datos solo en este navegador</span><button type="button" class="light" id="goCloud" hidden>Entrar con mi cuenta</button></div>
   <div class="who" id="whoCloud" hidden><span id="meName"></span><button type="button" class="light" id="logout">Salir</button></div>
-  <div class="row"><span id="portalCaption" class="portal-caption"></span><button type="button" class="helpbutton" id="portalHelp" hidden>Guía rápida</button></div><nav id="tabs" aria-label="Navegación principal">
+  <div class="row"><span id="connectionStatus" role="status" style="font-size:12px;color:#8be1ca"></span><span id="portalCaption" class="portal-caption"></span><button type="button" class="helpbutton" id="portalHelp" hidden>Guía rápida</button></div><nav id="tabs" aria-label="Navegación principal">
     <a href="#inicio">Inicio</a>
     <a href="#registrar">Registrar recreo</a>
     <a href="#estaciones">Estaciones QR</a>
@@ -143,7 +143,7 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
       <label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" minlength="6" required></div>
       <p class="muted" id="lHelp"></p>
       <div class="row" style="margin-top:12px"><button type="submit" id="lGo">Entrar</button><button type="button" class="ghost" id="lDemo">Probar la demostración</button></div>
-      <p class="flag" id="lErr" role="alert"></p>
+      <p class="flag" id="lErr" role="alert"></p><button type="button" class="ghost" id="resetRequest">Olvidé mi contraseña</button><p id="resetStatus" role="status"></p>
     </form>
   </div>
 </section>
@@ -152,7 +152,7 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
   <label for="cGroup" class="sr">Grupo</label><select id="cGroup" aria-label="Grupo"></select>
 </div>
 
-<section id="v-inicio" hidden>
+<section id="v-recovery" hidden><div class="card"><h2>Restablecer contraseña</h2><form id="resetForm"><label for="newPassword">Nueva contraseña (mínimo 12 caracteres)</label><input id="newPassword" type="password" minlength="12" required autocomplete="new-password"><label for="confirmPassword">Confirmar contraseña</label><input id="confirmPassword" type="password" minlength="12" required autocomplete="new-password"><button type="submit">Guardar nueva contraseña</button></form><p id="recoveryStatus" role="status"></p></div></section><section id="v-inicio" hidden>
   <div class="homehero"><div class="eyebrow">AVATAR · MOVE / LEARN / EVOLVE</div><h2 id="homeTitle">Bienvenido a AVATAR</h2><p id="homeIntro"></p><p id="homeMode"></p></div>
   <h2 class="homeheading">Tu espacio de trabajo</h2><div class="homegrid" id="homeActions"></div>
   <div class="homehint"><strong>Cada movimiento cuenta.</strong><div class="muted">Los minutos registrados son estimaciones según la actividad y la fuente de registro. No representan una medición individual con sensores.</div></div>
@@ -714,7 +714,7 @@ function renderQuick(){
 
 /* --- capa de datos: demostración (navegador) o nube (Supabase) --- */
 const ok=async p=>{const {data,error}=await p;if(error)throw error;return data};
-async function act(fn,msg){try{await fn();save();renderAll();if(msg)toast(msg)}catch(e){toast('No se pudo guardar: '+(e.message||e))}}
+async function act(fn,msg){if(CLOUD&&!navigator.onLine)return toast('Sin conexión. No se guardaron cambios; vuelve a intentarlo al recuperar internet.');try{await fn();save();renderAll();if(msg)toast(msg)}catch(e){toast('No se pudo guardar: '+(e.message||e))}}
 const mapEntry=r=>({id:r.id,groupId:r.group_id,date:r.date,game:r.game,min:r.minutes,absent:r.absent||[],kind:r.kind||'recreo',unitId:r.unit_id||null,lessonId:r.lesson_id||null});
 const mapKid=r=>({id:r.id,name:r.name,age:r.age,avatar:r.avatar,groupId:r.group_id,consent:r.consent,active:r.active});
 const db={
@@ -1005,30 +1005,34 @@ function setLoginMode(m){loginMode=m;document.querySelectorAll('[data-lm]').forE
   $('lName').required=m!=='in';$('lCode').required=m==='code'}
 function showOnly(view){document.body.classList.add('login-shell');$('portalHelp').hidden=true;$('portalCaption').textContent='';document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+view);document.querySelector('.ctx').hidden=true;$('tabs').hidden=true}
 async function showLogin(msg){showOnly('login');$('whoDemo').hidden=true;$('whoCloud').hidden=true;
-  try{const {data}=await sb.rpc('has_admin');$('lmAdmin').hidden=!!data}catch(e){}
+  $('lmAdmin').hidden=true;
   setLoginMode(msg==='code'?'code':'in');if(msg&&msg!=='code')$('lErr').textContent=msg}
 async function enterCloud(){
   const {data:{user}}=await sb.auth.getUser();if(!user)return showLogin();
   try{if(!await loadCloud(user))return showLogin('code')}catch(e){return showLogin('No se pudieron cargar los datos: '+e.message)}
   CLOUD=true;$('tabs').hidden=false;curSchool=curGroup=curKid='';renderAll();route();
 }
+let recoveryActive=false;function showRecovery(){recoveryActive=true;showOnly('recovery');$('whoDemo').hidden=true;$('whoCloud').hidden=true;}
+function initAuth(){sb=window.supabase.createClient(CFG.url,CFG.key);sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY')showRecovery()});}
+$('resetRequest').addEventListener('click',async()=>{const email=$('lEmail').value.trim();if(!email||!$('lEmail').checkValidity()){$('resetStatus').textContent='Introduce un correo válido.';return}if(!sb)return;const b=$('resetRequest');b.disabled=true;try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?recovery=1'});$('resetStatus').textContent=error?'No se pudo solicitar el enlace. Intenta nuevamente más tarde.':'Si existe una cuenta asociada, recibirás instrucciones por correo.'}catch(e){$('resetStatus').textContent='No se pudo conectar.'}finally{b.disabled=false}});
+$('resetForm').addEventListener('submit',async e=>{e.preventDefault();if(!recoveryActive||!sb)return;const p=$('newPassword').value;if(p.length<12||p!==$('confirmPassword').value){$('recoveryStatus').textContent='Las contraseñas deben coincidir y tener al menos 12 caracteres.';return}const b=e.target.querySelector('button');b.disabled=true;try{const {error}=await sb.auth.updateUser({password:p});if(error)throw error;await sb.auth.signOut();recoveryActive=false;history.replaceState(null,'',location.pathname);$('resetForm').reset();showLogin('Contraseña actualizada. Inicia sesión nuevamente.')}catch(e){$('recoveryStatus').textContent='No se pudo actualizar. Solicita un nuevo enlace.'}finally{b.disabled=false}});
 function startDemo(){CLOUD=false;S=load();if(!S.users?.length){S.users=[{id:'u-admin',name:'Administrador',role:'admin'}];S.session='u-admin'}
   $('tabs').hidden=false;$('goCloud').hidden=!cloudPossible();curSchool=curGroup=curKid='';renderAll();route()}
 $('fLogin').addEventListener('submit',async ev=>{ev.preventDefault();const email=$('lEmail').value.trim(),password=$('lPass').value,name=$('lName').value.trim(),code=$('lCode').value.trim();
   $('lErr').textContent='';$('lGo').disabled=true;
   try{
-    const {data:cur}=await sb.auth.getSession();
+    if(loginMode==='admin')throw new Error('La creación inicial de administrador está cerrada.');const {data:cur}=await sb.auth.getSession();
     if(loginMode==='in'||cur.session?.user?.email===email){const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
     else{const {data,error}=await sb.auth.signUp({email,password});
       if(error){if(/registered/i.test(error.message)){const r=await sb.auth.signInWithPassword({email,password});if(r.error)throw new Error('Ese correo ya tiene cuenta; revisa la contraseña')}else throw error}
-      else if(!data.session)throw new Error('La cuenta se creó, pero Supabase pide confirmar el correo. El administrador debe desactivar «Confirm email» en Supabase (Authentication).')}
+      else if(!data.session)throw new Error('Revisa tu correo para confirmar la cuenta. Luego vuelve con tu código de invitación.')}
     if(loginMode==='code'){const {error}=await sb.rpc('redeem_invitation',{p_code:code,p_name:name});if(error)throw error}
-    if(loginMode==='admin'){const {error}=await sb.rpc('claim_first_admin',{p_name:name});if(error)throw error}
+    if(loginMode==='admin')throw new Error('La creación inicial de administrador está cerrada.');
     await enterCloud();
   }catch(e){$('lErr').textContent=/Invalid login/i.test(e.message)?'Correo o contraseña incorrectos':e.message}finally{$('lGo').disabled=false}});
 document.querySelector('.seg').addEventListener('click',ev=>{const b=ev.target.closest('[data-lm]');if(b)setLoginMode(b.dataset.lm)});
 $('lDemo').addEventListener('click',()=>{try{sessionStorage.setItem('cm-demo','1')}catch(e){}startDemo()});
-$('goCloud').addEventListener('click',()=>{try{sessionStorage.removeItem('cm-demo')}catch(e){}if(!sb)sb=window.supabase.createClient(CFG.url,CFG.key);showLogin()});
+$('goCloud').addEventListener('click',()=>{try{sessionStorage.removeItem('cm-demo')}catch(e){}if(!sb)initAuth();showLogin()});
 $('logout').addEventListener('click',async()=>{await sb.auth.signOut();CLOUD=false;S={v:3,users:[],session:'',schools:[],groups:[],kids:[],entries:[],rest:[],obs:[],stations:[],checkins:[],evals:{},unitEvals:{},tests:[]};showLogin()});
 
 /* --- eventos --- */
@@ -1209,11 +1213,11 @@ function route(){if($('tabs').hidden)return;const show=applyRole();let v=VIEWS.i
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   document.querySelector('.ctx').hidden=['inicio','familia','catalogo','usuarios','panel'].includes(v)||['tutor','estudiante'].includes(role());if(v!=='estaciones')stopKiosk();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
   if(v==='inicio'&&role()==='estudiante'){history.replaceState(null,'','#perfiles');return route()}if(v==='perfiles')renderProfiles();if(v==='inicio')renderHome(show);if(v==='familia')renderFamily();if(v==='semana'){lastLit=-1;renderWeek()}if(v==='panel')renderPanel();if(v==='clases')renderClases();if(v==='estaciones')renderStations()}
-window.addEventListener('hashchange',route);if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+function updateConnection(){ $('connectionStatus').textContent=navigator.onLine?'':'Sin conexión · cambios en nube no disponibles';}window.addEventListener('online',updateConnection);window.addEventListener('offline',updateConnection);updateConnection();window.addEventListener('hashchange',route);if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 const mapObs=new ResizeObserver(()=>{if(!$('v-semana').hidden&&G()){const l=lastLit;lastLit=-1;drawMap(Math.max(0,l),G())}if(!$('v-panel').hidden&&lastSeries.length)drawTrend(lastSeries)});mapObs.observe($('map'));mapObs.observe($('dChart'));
 renderCat();
 (async()=>{let demo=false;try{demo=sessionStorage.getItem('cm-demo')==='1'}catch(e){}
-  if(cloudPossible()&&!params.has('demo')&&!demo){sb=window.supabase.createClient(CFG.url,CFG.key);const {data}=await sb.auth.getSession();if(data.session)await enterCloud();else showLogin()}
+  if(cloudPossible()&&(params.has('recovery')||(!params.has('demo')&&!demo))){initAuth();const {data}=await sb.auth.getSession();if(recoveryActive)return;if(params.has('recovery')){showLogin('Si el enlace expiró, solicita otro desde Olvidé mi contraseña.');return}if(data.session)await enterCloud();else showLogin()}
   else startDemo()})();
 }
 </script>
