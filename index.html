@@ -295,7 +295,7 @@ header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}heade
           </form>
         </details>
       </div>
-      <p class="note">El perfil individual solo lo ven el profesor, el administrador y los encargados del niño. Fuera del aula se usan cifras de grupo, y un grupo de menos de 5 niños no se publica.</p>
+      <p class="note">El perfil individual solo lo ven el estudiante, su profesor, el administrador y sus encargados autorizados. Fuera del aula se usan cifras de grupo, y un grupo de menos de 5 niños no se publica.</p>
     </div>
   </div>
 </section>
@@ -578,7 +578,7 @@ async function weekRPC(gid,start){
 }
 let weekTok=0;
 async function renderWeek(){
-  const g=G();if(!g){$('mapTitle').textContent='Sin grupo';$('map').innerHTML='';return}
+  if(!can.week())return;const g=G();if(!g){$('mapTitle').textContent='Sin grupo';$('map').innerHTML='';return}
   const tok=++weekTok;let w;
   try{w=CLOUD&&role()==='director'?await weekRPC(g.id,wStart):week(g.id,wStart)}catch(e){return toast('Error: '+e.message)}
   if(tok!==weekTok)return;const sc=school(g.schoolId);
@@ -613,13 +613,13 @@ function drawMap(lit,g){
   lastLit=lit;
 }
 function renderProfiles(){
-  const r=role(),g=G(),kids=['tutor','estudiante'].includes(r)?S.kids.filter(k=>k.active&&(me().kidIds||[]).includes(k.id)):g?scopeKids(g.id):[];
+  const r=role(),g=G(),kids=['tutor','estudiante'].includes(r)?S.kids.filter(k=>k.active&&(r!=='estudiante'||k.consent)&&(me().kidIds||[]).includes(k.id)):g?scopeKids(g.id):[];
   $('pListTitle').textContent=r==='estudiante'?'Mi perfil':r==='tutor'?'Mis hijos':g?`Niños de ${g.name}`:'Sin grupo';
   if(['tutor','estudiante'].includes(r)&&!kids.some(k=>k.id===curKid)&&kids[0])curKid=kids[0].id;
-  $('pList').hidden=r==='estudiante';$('pList').innerHTML=kids.length?kids.map(k=>`<button type="button" data-k="${esc(k.id)}"${k.id===curKid?' aria-current="true"':''}>${avatar(k.avatar,44)}<span>${esc(k.name)}</span><small>${k.age} años</small></button>`).join(''):'<p class="muted">Sin niños todavía.</p>';
-  $('fKid').hidden=!g||!can.editKids();$('fKid').previousElementSibling.hidden=$('fKidNote').hidden=$('fKid').hidden;
+  $('pList').hidden=r==='estudiante'&&kids.length>0;$('pList').innerHTML=kids.length?kids.map(k=>`<button type="button" data-k="${esc(k.id)}"${k.id===curKid?' aria-current="true"':''}>${avatar(k.avatar,44)}<span>${esc(k.name)}</span><small>${k.age} años</small></button>`).join(''):'<p class="muted">Sin niños todavía.</p>';
+  $('fKid').hidden=!g||role()!=='admin';$('fKid').previousElementSibling.hidden=$('fKidNote').hidden=$('fKid').hidden;
   const k=kidOf(curKid);
-  if(!k||!k.active||!kids.some(x=>x.id===k.id)){$('pBody').hidden=true;$('pEmpty').hidden=false;return}
+  if(!k||!k.active||!kids.some(x=>x.id===k.id)){$('pCarnet').innerHTML='';$('pBody').hidden=true;$('pEmpty').hidden=false;return}
   $('pBody').hidden=false;$('pEmpty').hidden=true;
   const sc=school(groupOf(k.groupId)?.schoolId);
   $('pAvatar').innerHTML=avatar(k.avatar,72);
@@ -636,7 +636,7 @@ function renderProfiles(){
   renderGrowth(k);
   $('eName').value=k.name;$('eAge').value=k.age;$('eConsent').checked=!!k.consent;
   $('eStaff').hidden=!can.editKids();$('eSum').textContent=can.editKids()?'Editar perfil':'Consentimiento';$('eName').disabled=$('eAge').disabled=!can.editKids();$('eOff').hidden=!can.editKids();
-  $('eGroup').innerHTML=scopeGroups().map(x=>`<option value="${esc(x.id)}">${esc(school(x.schoolId)?.name||'')} · ${esc(x.name)}</option>`).join('');$('eGroup').value=k.groupId;
+  $('eGroup').disabled=role()!=='admin';$('eGroup').innerHTML=scopeGroups().map(x=>`<option value="${esc(x.id)}">${esc(school(x.schoolId)?.name||'')} · ${esc(x.name)}</option>`).join('');$('eGroup').value=k.groupId;
 }
 let mascotSel=3;
 function renderCentros(){
@@ -679,7 +679,7 @@ function renderUsers(){
   $('invList').innerHTML=CLOUD&&S.invites?.length?`<h3 style="margin:0 0 6px">Códigos pendientes</h3>`+S.invites.filter(i=>!i.used_by).map(i=>`<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(i.code)}</strong> · ${esc(i.name)}<div class="muted">${ROLE[i.role]}</div></div><button type="button" class="ghost" data-di="${esc(i.code)}">Anular</button></div>`).join('')+'<div style="height:16px"></div>':'';
   $('uList').innerHTML=['admin','director','profesor','tutor','estudiante'].map(rl=>{const xs=visible.filter(x=>x.role===rl);if(!xs.length)return '';return `<h3 style="margin:14px 0 6px">${ROLE[rl]}</h3>`+xs.map(x=>{const sc=x.role==='director'?esc(school(x.schoolId)?.name||'Sin centro'):x.role==='profesor'?(x.groupIds||[]).map(id=>esc(groupOf(id)?.name||'')).join(', ')||'Sin grupos':['tutor','estudiante'].includes(x.role)?(x.kidIds||[]).map(id=>esc(kidOf(id)?.name||'')).join(', ')||'Sin niños':'Toda la app';return `<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(x.name)}</strong>${x.id===u.id?' <span class="pill mod">tú</span>':''}<div class="muted">${sc}</div></div><button type="button" class="ghost" data-eu="${esc(x.id)}">Editar</button></div>`}).join('')}).join('');
 }
-function applyRole(){const ta=document.querySelector('#tabs a[href="#estaciones"]');if(ta)ta.textContent=role()==='tutor'?'Estaciones en casa':'Estaciones QR';
+function applyRole(){const pa=document.querySelector('#tabs a[href="#perfiles"]');if(pa)pa.textContent=role()==='estudiante'?'Mi perfil':'Trayectoria';const ta=document.querySelector('#tabs a[href="#estaciones"]');if(ta)ta.textContent=role()==='tutor'?'Estaciones en casa':'Estaciones QR';
   const show={inicio:true,familia:role()==='tutor',estaciones:can.stations(),clases:can.classes(),panel:can.panel(),registrar:can.register(),semana:can.week(),perfiles:role()!=='director',centros:can.centros(),observar:can.observe(),catalogo:true,exportar:can.exportar(),usuarios:can.users()};
   document.querySelectorAll('#tabs a').forEach(a=>a.hidden=!show[a.getAttribute('href').slice(1)]);
   return show;
@@ -727,10 +727,10 @@ async function loadCloud(user){
   const prof=await ok(sb.from('profiles').select('*').eq('id',user.id).maybeSingle());
   if(!prof)return false;
   const since=addDays(monday(today),-7*26);
-  const isStaff=['admin','director'].includes(prof.role);
+  const isStaff=prof.role==='admin';
   const [sc,gr,kd,rc,rd,ob,pf,tg,tk,stn,chk,evs,uev,fts,inv]=await Promise.all([
     ok(sb.from('schools').select('*').order('name')),ok(sb.from('groups').select('*').order('name')),ok(sb.from('kids').select('*').order('name')),
-    ok(sb.from('recesses').select('*').gte('date',since)),ok(sb.from('rest_days').select('*').gte('date',since)),ok(sb.from('observations').select('*').gte('date',since)),
+    prof.role==='estudiante'?ok(sb.rpc('student_activity',{p_since:since})):ok(sb.from('recesses').select('*').gte('date',since)),ok(sb.from('rest_days').select('*').gte('date',since)),ok(sb.from('observations').select('*').gte('date',since)),
     ok(sb.from('profiles').select('*')),ok(sb.from('teacher_groups').select('*')),ok(sb.from('tutor_kids').select('*')),
     ok(sb.from('stations').select('*').order('name')),ok(sb.from('checkins').select('*').gte('date',since)),ok(sb.from('evals').select('*')),ok(sb.from('unit_evals').select('*')),ok(sb.from('fitness_tests').select('*').order('date')),
     isStaff?ok(sb.from('invitations').select('*').is('used_by',null).order('created_at',{ascending:false})):Promise.resolve([])]);
@@ -1043,11 +1043,11 @@ $('wPrev').addEventListener('click',()=>{wStart=addDays(wStart,-7);lastLit=-1;re
 $('wNext').addEventListener('click',()=>{wStart=addDays(wStart,7);lastLit=-1;renderWeek();renderProfiles()});
 $('pList').addEventListener('click',ev=>{const b=ev.target.closest('[data-k]');if(!b)return;curKid=b.dataset.k;renderProfiles();if(innerWidth<700)$('pCard').scrollIntoView({behavior:'smooth'})});
 $('pAvatar').addEventListener('click',()=>{const k=kidOf(curKid);if(!k||role()==='estudiante')return;act(()=>db.updKid(k,{avatar:(k.avatar+1)%AV.length}))});
-$('fKid').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g)return;const name=$('nName').value.trim(),age=Math.round(+$('nAge').value);if(!name)return;if(!(age>=6&&age<=17))return toast('Edad entre 6 y 17 años');
+$('fKid').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g||role()!=='admin')return;const name=$('nName').value.trim(),age=Math.round(+$('nAge').value);if(!name)return;if(!(age>=6&&age<=17))return toast('Edad entre 6 y 17 años');
   act(async()=>{const k=await db.addKid({name,age,avatar:Math.floor(Math.random()*AV.length),groupId:g.id,consent:false,active:true});curKid=k.id;$('nName').value=''},'Perfil creado')});
 $('fEdit').addEventListener('submit',ev=>{ev.preventDefault();const k=kidOf(curKid);if(!k||role()==='estudiante')return;const age=Math.round(+$('eAge').value);if(!(age>=6&&age<=17))return toast('Edad entre 6 y 17 años');
   if(!can.editKids())return act(()=>db.updKid(k,{consent:$('eConsent').checked}),'Consentimiento guardado');
-  const d={name:$('eName').value.trim()||k.name,age,consent:$('eConsent').checked,groupId:$('eGroup').value};
+  const d={name:$('eName').value.trim()||k.name,age,consent:$('eConsent').checked,groupId:role()==='admin'?$('eGroup').value:k.groupId};
   act(async()=>{await db.updKid(k,d);if(d.groupId!==curGroup){curGroup=d.groupId;curSchool=groupOf(d.groupId).schoolId}},'Perfil guardado')});
 $('eOff').addEventListener('click',()=>{const k=kidOf(curKid);if(!k||!can.editKids())return;act(async()=>{await db.updKid(k,{active:false});curKid=''},'Niño dado de baja; su historial se conserva')});
 function resetSchool(){$('sId').value='';$('sName').value='';$('sCanton').value='';$('sKind').value='Escuela';$('sSave').textContent='Agregar centro'}
@@ -1073,7 +1073,7 @@ $('fUser').addEventListener('submit',ev=>{ev.preventDefault();const r=$('uRole')
   const d={name:$('uName').value.trim(),email:$('uEmail').value.trim(),role:r,schoolId:undefined,groupIds:undefined,kidIds:undefined};
   const vals=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value);
   if(r==='director'){d.schoolId=$('uSchool')?.value;if(!d.schoolId)return toast('Primero crea una escuela o colegio')}
-  if(r==='profesor'){d.groupIds=vals('uGroups');if(!d.groupIds.length)return toast('Selecciona al menos un grupo')}if(r==='tutor'){d.kidIds=vals('uKids');if(!d.kidIds.length)return toast('Selecciona al menos un estudiante')}if(r==='estudiante'){const k=kidOf($('uStudent')?.value);if(!k?.consent||!k.active)return toast('Selecciona un estudiante activo con consentimiento');d.kidIds=[k.id];if(CLOUD)return toast('La cuenta real de estudiante aún requiere habilitación segura en el servidor')}
+  if(r==='profesor'){d.groupIds=vals('uGroups');if(!d.groupIds.length)return toast('Selecciona al menos un grupo')}if(r==='tutor'){d.kidIds=vals('uKids');if(!d.kidIds.length)return toast('Selecciona al menos un estudiante')}if(r==='estudiante'){const k=kidOf($('uStudent')?.value);if(!k?.consent||!k.active)return toast('Selecciona un estudiante activo con consentimiento');d.kidIds=[k.id];}
   const id=$('uId').value,x=S.users.find(u=>u.id===id);
   if(x&&x.role==='admin'&&r!=='admin'&&S.users.filter(u=>u.role==='admin').length<2)return toast('Debe quedar al menos un administrador');
   if(!CLOUD){if(x)Object.assign(x,d);else S.users.push({id:uid(),...d});save();resetUser();renderAll();return toast('Usuario guardado')}
