@@ -106,12 +106,44 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
 .qbadge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#ffc93c;color:#3a2a00;font-size:12px;font-weight:700}
 .reqrow{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:8px 0}
 .report-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:48px}.report-sign div{border-top:1px solid #333;padding-top:6px;text-align:center}
+/* v24 UX */
+.homeprimary{display:flex;align-items:center;gap:14px;width:100%;padding:18px 20px;margin:0 0 18px;border-radius:20px;background:var(--brand);color:#fff;text-decoration:none;font-weight:800;font-size:20px;box-shadow:0 8px 24px #116b6033;min-height:76px}
+.homeprimary .plus{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ffffff26;font-size:28px;flex:none}
+.homeprimary small{display:block;font-weight:600;font-size:14px;opacity:.9}
+.kidentry{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;margin:4px 0 18px;border-radius:18px;background:#ffc93c;color:#3a2a00;border:0;font-size:18px;font-weight:800;text-align:left;min-height:72px;cursor:pointer}
+.kidentry .ico{font-size:30px;line-height:1}.kidentry small{display:block;font-weight:600;font-size:13px}
+.adultlabel{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted,#5b6b7a);text-transform:uppercase;margin:4px 0}
+.linkbtn{background:none!important;border:0!important;color:var(--brand)!important;text-decoration:underline;padding:6px 4px!important;min-height:auto!important;font-weight:600;box-shadow:none!important}
+.backlink{margin-bottom:6px}
+#sScan{width:100%;min-height:60px;font-size:18px}
+.goalwrap{display:flex;align-items:center;gap:16px;margin:4px 0 14px}
+.goalring{flex:none}.goalring circle{fill:none;stroke-width:12}.goalring .bg{stroke:var(--line)}.goalring .fg{stroke:var(--brand);stroke-linecap:round;transition:stroke-dasharray .6s}
+.goalring text{font-weight:800;fill:currentColor}
+.famgoal{margin:8px 0 4px}.famgoal i{background:var(--brand)!important}
+@media(max-width:999px){
+ body.app-shell:not(.login-shell) header{padding:10px 14px 8px}
+ body.app-shell:not(.login-shell) header>p,body.app-shell:not(.login-shell) .brandline small,body.app-shell:not(.login-shell) #demoTag,body.app-shell:not(.login-shell) .who label,body.app-shell:not(.login-shell) #portalCaption{display:none}
+ body.app-shell:not(.login-shell) header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+ body.app-shell:not(.login-shell) .brandline img{width:28px;height:28px}
+ body.app-shell:not(.login-shell) .brandline h1{font-size:20px}
+ body.app-shell:not(.login-shell) .who{margin:0;flex:1 1 160px;justify-content:flex-end}
+ body.app-shell:not(.login-shell) .who select{font-size:14px;padding:6px 8px;min-height:36px;max-width:46vw}
+ body.app-shell:not(.login-shell) .who{flex:1 1 0;min-width:0}
+ body.app-shell:not(.login-shell) header>.row{flex:0 0 auto;margin:0 0 0 auto;gap:8px}
+ body.app-shell:not(.login-shell) #connectionStatus:not(:empty){flex-basis:100%}
+ body.app-shell:not(.login-shell) header>.row:has(#connectionStatus:empty):has(#portalHelp[hidden]){display:none}
+ body.app-shell:not(.login-shell) .helpbutton{padding:4px 10px;min-height:32px;font-size:13px}
+ body.app-shell:not(.login-shell) .homehero{padding:18px;border-radius:18px;margin-bottom:16px}
+ body.app-shell:not(.login-shell) .homehero h2{font-size:22px}
+ body.app-shell:not(.login-shell) .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+.toast{z-index:40;max-width:min(90vw,420px);text-align:center}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body class="app-shell login-shell">
 <header>
-  <div class="brandline"><img src="avatar-icon.svg" alt=""><div><h1>AVATAR</h1><small>MOVE · LEARN · EVOLVE</small></div></div>
+  <div class="brandline"><img src="avatar-icon.svg" alt=""><div><h1>AVATAR</h1><small>MUÉVETE · APRENDE · EVOLUCIONA</small></div></div>
   <p>Alfabetización física de 6 a 21 años: cada niño con su avatar, sus escalones y sus minutos activos en la escuela y en la casa.</p>
   <div class="who" id="whoDemo"><label for="uSel">Entrar como</label><select id="uSel"></select><span class="demo-tag" id="demoTag">Modo demostración: datos solo en este navegador</span><button type="button" class="light" id="goCloud" hidden>Entrar con mi cuenta</button></div>
   <div class="who" id="whoCloud" hidden><span id="meName"></span><button type="button" class="light" id="logout">Salir</button></div>
@@ -134,15 +166,17 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
 <section id="v-login" hidden>
   <div class="card login">
     <h2 id="lTitle">Entrar</h2>
-    <div class="row seg" role="tablist">
+    <button type="button" class="kidentry" id="kidEntry" data-lm="student"><span class="ico" aria-hidden="true">▦</span><span>Soy estudiante<small>Entra con tu carné y tu PIN</small></span></button>
+    <p class="adultlabel" id="adultLabel">Docentes, familias y administración</p>
+    <div class="row seg" role="tablist" id="lSeg">
       <button type="button" class="ghost" data-lm="in" aria-pressed="true">Ya tengo cuenta</button>
       <button type="button" class="ghost" data-lm="code" aria-pressed="false">Tengo un código</button>
       <button type="button" class="ghost" data-lm="admin" aria-pressed="false" hidden id="lmAdmin">Soy el primer administrador</button>
-      <button type="button" class="ghost" data-lm="student" aria-pressed="false">Soy estudiante</button>
     </div>
     <form id="fStudent" hidden>
+      <button type="button" class="linkbtn backlink" id="sBack">← Volver</button>
       <p class="muted">Escanea tu carné o escribe el código de 8 caracteres que aparece debajo del QR. Luego escribe tu PIN.</p>
-      <div class="row"><button type="button" class="ghost" id="sScan">Escanear mi carné</button></div>
+      <div class="row"><button type="button" id="sScan">Escanear mi carné</button></div>
       <div id="sCam" hidden style="position:relative;max-width:320px;margin:10px 0;border-radius:14px;overflow:hidden;background:#000"><video id="sVideo" playsinline muted style="width:100%;display:block"></video><canvas id="sCanvas" hidden></canvas></div>
       <label for="sCode">Código del carné</label><input id="sCode" autocomplete="off" maxlength="36" style="text-transform:uppercase;letter-spacing:.12em" placeholder="Ej. 3F9A12C7">
       <label for="sPin">PIN</label><input id="sPin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="one-time-code" placeholder="4 a 6 dígitos">
@@ -156,8 +190,8 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
       <div id="lCred"><label for="lEmail">Correo</label><input id="lEmail" type="email" autocomplete="email" required>
       <label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" minlength="6" required></div>
       <p class="muted" id="lHelp"></p>
-      <div class="row" style="margin-top:12px"><button type="submit" id="lGo">Entrar</button><button type="button" class="ghost" id="lDemo">Probar la demostración</button></div>
-      <p class="flag" id="lErr" role="alert"></p><button type="button" class="ghost" id="resetRequest">Olvidé mi contraseña</button><p id="resetStatus" role="status"></p>
+      <div class="row" style="margin-top:12px"><button type="submit" id="lGo">Entrar</button></div>
+      <p class="flag" id="lErr" role="alert"></p><div class="row" style="gap:4px 14px"><button type="button" class="linkbtn" id="resetRequest">Olvidé mi contraseña</button><button type="button" class="linkbtn" id="lDemo">Probar la demostración</button></div><p id="resetStatus" role="status"></p>
     </form>
   </div>
 </section>
@@ -167,11 +201,12 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
 </div>
 
 <section id="v-recovery" hidden><div class="card"><h2>Restablecer contraseña</h2><form id="resetForm"><label for="newPassword">Nueva contraseña (mínimo 12 caracteres)</label><input id="newPassword" type="password" minlength="12" required autocomplete="new-password"><label for="confirmPassword">Confirmar contraseña</label><input id="confirmPassword" type="password" minlength="12" required autocomplete="new-password"><button type="submit">Guardar nueva contraseña</button></form><p id="recoveryStatus" role="status"></p></div></section><section id="v-inicio" hidden>
-  <div class="homehero"><div class="eyebrow">AVATAR · MOVE / LEARN / EVOLVE</div><h2 id="homeTitle">Bienvenido a AVATAR</h2><p id="homeIntro"></p><p id="homeMode"></p></div>
+  <div id="homePrimary"></div>
+  <div class="homehero"><div class="eyebrow">AVATAR · MUÉVETE · APRENDE · EVOLUCIONA</div><h2 id="homeTitle">Bienvenido a AVATAR</h2><p id="homeIntro"></p><p id="homeMode"></p></div>
   <h2 class="homeheading">Tu espacio de trabajo</h2><div class="homegrid" id="homeActions"></div>
   <div class="homehint"><strong>Cada movimiento cuenta.</strong><div class="muted">Los minutos registrados son estimaciones según la actividad y la fuente de registro. No representan una medición individual con sensores.</div></div>
 </section>
-<section id="v-registrar"><div class="module-note"><strong>MOVE · Recreos activos</strong><div class="muted">Registra una actividad una sola vez; el tiempo es estimado a partir del juego y la asistencia.</div></div><div id="moveSummary" class="module-summary"></div>
+<section id="v-registrar"><div class="module-note"><strong>MOVE · Recreos activos</strong><div class="muted">Registra una actividad una sola vez; el tiempo es estimado a partir del juego y la asistencia.</div></div>
   <div class="grid">
     <form class="card" id="fReg">
       <h2>Registrar recreo</h2>
@@ -192,6 +227,7 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
       <p class="note" id="regNote">Modo demostración: los datos se guardan solo en este navegador.</p>
     </div>
   </div>
+<div id="moveSummary" class="module-summary" style="margin-top:18px"></div>
 </section>
 
 <section id="v-estaciones" hidden><div class="v2tools"><details><summary>Diseño de patios activos</summary><p>Plantilla orientativa: equilibrio, coordinación, juego con pelota y desplazamiento. Define zonas separadas, supervisión, accesibilidad y revisión de riesgos antes de instalar.</p><p>Usa el formulario de estaciones para configurar los juegos y duraciones de tu centro.</p></details></div><div class="module-note"><strong>MOVE · Estaciones activas</strong><div class="muted">El QR acredita una participación; los minutos corresponden a la duración configurada de la estación, no a una medición con sensores.</div></div>
@@ -290,7 +326,7 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
           <button type="button" class="avbtn" id="pAvatar" aria-label="Cambiar avatar"></button>
           <div><h2 id="pName" style="margin:0"></h2><div class="muted" id="pWhere"></div></div>
         </div>
-        <div id="studentNav" class="studenttabs" aria-label="Secciones de mi perfil" hidden><button type="button" data-sp="resumen" aria-pressed="true">Inicio</button><button type="button" data-sp="actividad" aria-pressed="false">Actividad</button><button type="button" data-sp="trayectoria" aria-pressed="false">Trayectoria</button><button type="button" data-sp="logros" aria-pressed="false">Misiones y logros</button><button type="button" data-sp="academia" aria-pressed="false">Academia</button><button type="button" data-sp="carnet" aria-pressed="false">Mi carné</button></div><div id="student-resumen" class="studentpane" hidden><h3>Tu semana en movimiento</h3><p id="studentStage"></p><label for="studentAccent">Tema visual de este dispositivo</label><select id="studentAccent"><option value="forest">Bosque</option><option value="ocean">Océano</option><option value="sun">Sol</option></select><div class="customize"><div><label for="studentWear">Accesorio del personaje</label><select id="studentWear"><option value="none">Sin accesorio</option><option value="scarf">Pañuelo</option><option value="cap">Gorra deportiva</option><option value="medal">Medalla</option></select></div><div><label for="studentKit">Vestimenta</label><select id="studentKit"><option value="teal">Verde AVATAR</option><option value="blue">Azul océano</option><option value="gold">Dorado</option></select></div></div><p class="note">Preferencias visuales de la sesión; no cambian tu perfil académico.</p><div id="studentXP" class="xpbox"></div><div id="studentOverview" class="studentcards" style="margin-top:12px"></div><p class="muted">Cada paso cuenta. Compara tu avance contigo mismo, no con otras personas.</p><button type="button" data-sp="logros">Ver misiones y logros</button></div><div id="student-actividad"><div class="muted" style="margin-top:16px">Esta semana: minutos activos promedio por día, escuela y casa (meta: 60)</div>
+        <div id="studentNav" class="studenttabs" aria-label="Secciones de mi perfil" hidden><button type="button" data-sp="resumen" aria-pressed="true">Inicio</button><button type="button" data-sp="actividad" aria-pressed="false">Actividad</button><button type="button" data-sp="trayectoria" aria-pressed="false">Trayectoria</button><button type="button" data-sp="logros" aria-pressed="false">Misiones y logros</button><button type="button" data-sp="academia" aria-pressed="false">Academia</button><button type="button" data-sp="carnet" aria-pressed="false">Mi carné</button></div><div id="student-resumen" class="studentpane" hidden><h3>Tu semana en movimiento</h3><div id="studentGoal"></div><p id="studentStage"></p><div id="studentXP" class="xpbox"></div><div id="studentOverview" class="studentcards" style="margin-top:12px"></div><details class="customizebox" style="margin-top:14px"><summary style="font-weight:700;cursor:pointer;min-height:44px">Personaliza tu avatar</summary><label for="studentAccent">Tema visual de este dispositivo</label><select id="studentAccent"><option value="forest">Bosque</option><option value="ocean">Océano</option><option value="sun">Sol</option></select><div class="customize"><div><label for="studentWear">Accesorio del personaje</label><select id="studentWear"><option value="none">Sin accesorio</option><option value="scarf">Pañuelo</option><option value="cap">Gorra deportiva</option><option value="medal">Medalla</option></select></div><div><label for="studentKit">Vestimenta</label><select id="studentKit"><option value="teal">Verde AVATAR</option><option value="blue">Azul océano</option><option value="gold">Dorado</option></select></div></div><p class="note">Se guarda en tu perfil. No cambia tus evaluaciones.</p></details><p class="muted">Cada paso cuenta. Compara tu avance contigo mismo, no con otras personas.</p><button type="button" data-sp="logros">Ver misiones y logros</button></div><div id="student-actividad"><div class="muted" style="margin-top:16px">Esta semana: minutos activos promedio por día, escuela y casa (meta: 60)</div>
         <div class="big" id="pAvg">0</div>
         <div class="bar" style="margin:8px 0 4px"><i id="pBar"></i></div>
         <div id="studentDays" hidden></div><div id="studentCalendar" hidden><div class="row calendar-heading"><button type="button" class="ghost" id="calPrev" aria-label="Mes anterior">‹</button><h3 id="calTitle">Calendario</h3><button type="button" class="ghost" id="calNext" aria-label="Mes siguiente">›</button></div><div id="calGrid" class="calendar-grid"></div><p class="muted" id="calDetail"></p></div><details id="studentStats"><summary>Detalle de actividad registrada</summary><table><tbody id="pStats"></tbody></table></details><h3 style="margin-top:18px">Últimos recreos, clases y estaciones</h3><div class="scroll"><table class="stack" id="pHist"><thead><tr><th>Fecha</th><th>Actividad</th><th class="n">Min</th><th class="n">METy</th></tr></thead><tbody></tbody></table></div></div><div id="student-trayectoria">
@@ -1044,7 +1080,7 @@ const CFG={url:'https://cjmdayjuzzbousbjiemt.supabase.co',key:'sb_publishable_qJ
 const params=new URLSearchParams(location.search);
 const cloudPossible=()=>!!window.supabase&&(/github\.io$/.test(location.hostname)||params.has('nube'));
 let loginMode='in';
-function setLoginMode(m){loginMode=m;document.querySelectorAll('[data-lm]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lm===m)));$('fStudent').hidden=m!=='student';$('fLogin').hidden=m==='student';if(m==='student'){$('lTitle').textContent='Entrar como estudiante';return}stopLoginScan();
+function setLoginMode(m){loginMode=m;document.querySelectorAll('[data-lm]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lm===m)));$('fStudent').hidden=m!=='student';$('fLogin').hidden=m==='student';$('lSeg').hidden=$('kidEntry').hidden=$('adultLabel').hidden=m==='student';if(m==='student'){$('lTitle').textContent='Entrar como estudiante';return}stopLoginScan();
   $('lNameBox').hidden=m==='in';$('lCodeBox').hidden=m!=='code';$('lErr').textContent='';
   $('lTitle').textContent=m==='in'?'Entrar':m==='code'?'Crear cuenta con código':'Crear la cuenta de administrador';
   $('lGo').textContent=m==='in'?'Entrar':'Crear cuenta';$('lPass').autocomplete=m==='in'?'current-password':'new-password';
@@ -1060,6 +1096,7 @@ async function enterCloud(){
   CLOUD=true;$('tabs').hidden=false;curSchool=curGroup=curKid='';renderAll();route();updateConnection();setTimeout(flushQueue,500);
 }
 let sStream=null,sTimer=null;
+$('kidEntry').addEventListener('click',()=>{setLoginMode('student');$('sCode').focus()});$('sBack').addEventListener('click',()=>setLoginMode('in'));
 function stopLoginScan(){clearTimeout(sTimer);sTimer=null;if(sStream){sStream.getTracks().forEach(t=>t.stop());sStream=null}if($('sCam'))$('sCam').hidden=true}
 async function startLoginScan(){try{if(!navigator.mediaDevices?.getUserMedia)throw 0;sStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});$('sCam').hidden=false;const v=$('sVideo');v.srcObject=sStream;await v.play();
   const tick=()=>{if(!sStream)return;const c=$('sCanvas');if(v.videoWidth&&typeof jsQR==='function'){const w=Math.min(640,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);const q=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});const m=q&&/^CM1:([0-9a-f-]{36})$/i.exec(q.data.trim());if(m){$('sCode').value=m[1].slice(0,8).toUpperCase();$('sCode').dataset.full=m[1];stopLoginScan();$('sPin').focus();return}}sTimer=setTimeout(tick,250)};tick()}
@@ -1207,11 +1244,12 @@ function renderRequests(){const box=$('reqBox');if(!box)return;const show=role()
 $('reqList').addEventListener('click',ev=>{const okId=ev.target.dataset?.reqOk,noId=ev.target.dataset?.reqNo,id=okId||noId;if(!id)return;const r=(S.requests||[]).find(x=>x.id===id);if(!r)return;
   if(okId&&ev.target.dataset.confirm!=='1'){ev.target.dataset.confirm='1';ev.target.textContent='Confirmar: no se puede deshacer';return}
   act(async()=>{if(CLOUD)await ok(sb.rpc('resolve_data_request',{p_id:id,p_approve:!!okId,p_note:null}));r.status=okId?'completada':'rechazada';if(okId){S.kids=S.kids.filter(k=>k.id!==r.kid_id);S.checkins=S.checkins.filter(c=>c.kidId!==r.kid_id);S.tests=S.tests.filter(t=>t.kidId!==r.kid_id);for(const m of [S.evals,S.unitEvals])for(const key of Object.keys(m))if(key.startsWith(r.kid_id+'|'))delete m[key]}},okId?'Datos eliminados':'Solicitud rechazada')});
+function goalRing(v,goal,label,sub){const r=52,c=2*Math.PI*r,p=Math.max(0,Math.min(1,v/goal));return '<div class="goalwrap"><svg class="goalring" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="'+Math.round(v)+' de '+goal+' '+label+'"><circle class="bg" cx="64" cy="64" r="'+r+'"/><circle class="fg" cx="64" cy="64" r="'+r+'" stroke-dasharray="'+(c*p).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 64 64)"/><text x="64" y="62" text-anchor="middle" font-size="26">'+Math.round(v)+'</text><text x="64" y="84" text-anchor="middle" font-size="12" opacity=".7">de '+goal+' min</text></svg><div><strong>'+esc(label)+'</strong><div class="muted">'+esc(sub||'')+'</div>'+(p>=1?'<div style="font-weight:800;color:var(--brand)">¡Meta semanal cumplida!</div>':'')+'</div></div>'}
 function renderFamily(){
  if(role()!=='tutor'){$('familySummary').innerHTML='';return}
  const start=monday(ymd(new Date())),end=addDays(start,6);
  const ks=S.kids.filter(k=>k.active&&(me()?.kidIds||[]).includes(k.id));$('familyNotices').innerHTML=ks.map(k=>'<p>'+esc(k.name)+' · '+(k.consent?'Consentimiento registrado':'Consentimiento pendiente')+' · '+S.tests.filter(t=>t.kidId===k.id&&t.date>=start&&t.date<=end).length+' pruebas registradas esta semana.</p>').join('')||'<p>Sin estudiantes vinculados.</p>';
- $('familySummary').innerHTML=ks.map(k=>{const w=week(k.groupId,start),p=w.per[k.id],home=S.checkins.filter(c=>c.kidId===k.id&&c.place==='casa'&&c.date>=start&&c.date<=end),mins=home.reduce((n,c)=>n+((GAME[c.game]?.v[band(k.age)]||0)>=MOD?c.minutes:0),0);return '<div class="card"><div class="row">'+avatar(k.avatar,56)+'<h3>'+esc(k.name)+'</h3></div><p><strong>'+fmt((p?.act||0)+mins,0)+' min</strong> activos registrados esta semana</p><p class="muted">'+fmt(mins,0)+' min en casa · '+home.length+' participaciones</p><button type="button" data-family-k="'+esc(k.id)+'">Ver trayectoria</button></div>'}).join('')||'<p class="muted">No hay estudiantes vinculados a esta cuenta.</p>';
+ $('familySummary').innerHTML=ks.map(k=>{const w=week(k.groupId,start),p=w.per[k.id],home=S.checkins.filter(c=>c.kidId===k.id&&c.place==='casa'&&c.date>=start&&c.date<=end),mins=home.reduce((n,c)=>n+((GAME[c.game]?.v[band(k.age)]||0)>=MOD?c.minutes:0),0);const tot=(p?.act||0)+mins;return '<div class="card"><div class="row">'+avatar(k.avatar,56)+'<h3>'+esc(k.name)+'</h3></div><p><strong>'+fmt(tot,0)+' de 420 min</strong> activos esta semana</p><div class="bar famgoal" role="img" aria-label="'+Math.round(Math.min(100,tot/4.2))+'% de la meta semanal"><i style="width:'+Math.min(100,tot/4.2).toFixed(0)+'%"></i></div><p class="muted" style="margin-top:2px">Meta de la OMS: 60 min al día. La escuela y la casa suman.</p><p class="muted">'+fmt(mins,0)+' min en casa · '+home.length+' participaciones</p><button type="button" data-family-k="'+esc(k.id)+'">Ver trayectoria</button></div>'}).join('')||'<p class="muted">No hay estudiantes vinculados a esta cuenta.</p>';
 }
 $('familySummary').addEventListener('click',e=>{const b=e.target.closest('[data-family-k]');if(!b||role()!=='tutor'||!(me()?.kidIds||[]).includes(b.dataset.familyK))return;curKid=b.dataset.familyK;renderProfiles();location.hash='perfiles'});
 $('fxSearch').addEventListener('input',()=>renderClases());
@@ -1277,7 +1315,7 @@ function renderStudentExperience(k,student){$('studentCalendar').hidden=!student
  const school=checks.filter(c=>c.place!=='casa'&&c.date>=start&&c.date<=end).length;
  const home=checks.filter(c=>c.place==='casa'&&c.date>=start&&c.date<=end).length;
  const competent=Object.entries(S.evals).filter(([id,l])=>id.startsWith(k.id+'|')&&okLevel(l)).length;
- const tests=S.tests.filter(t=>t.kidId===k.id).length;renderXP(k,competent,activities);$('studentCoop').innerHTML='<h3>Reto cooperativo</h3><p>Durante esta semana, invita a tu grupo a explorar actividades distintas y colaborar con respeto. El profesor puede consultar el progreso agregado de los grupos. No se publican puntuaciones individuales.</p><p class="muted">Tu participación registrada: '+activeDays+' días. Sin obligación de cumplir una cuota.</p>';const stage=competent>=20?4:competent>=10?3:competent>=5?2:1;$('v-perfiles').dataset.mode=k.age<12?'junior':'youth';renderEvolvedAvatar(k,stage);$('studentHero').dataset.stage=stage;$('studentHero').dataset.age=k.age<12?'junior':'youth';$('studentStage').textContent=['Explorador','Aprendiz','Atleta','Maestro'][stage-1]+' · '+(k.age<12?'Junior':'Youth')+' · etapa '+stage+' de 4';$('studentHero').dataset.accent=$('studentAccent').value;renderAcademy(k);
+ const tests=S.tests.filter(t=>t.kidId===k.id).length;renderXP(k,competent,activities);$('studentGoal').innerHTML=goalRing(total,420,'minutos activos esta semana','Meta: 60 al día · '+activeDays+' de 7 días con movimiento');$('studentCoop').innerHTML='<h3>Reto cooperativo</h3><p>Durante esta semana, invita a tu grupo a explorar actividades distintas y colaborar con respeto. El profesor puede consultar el progreso agregado de los grupos. No se publican puntuaciones individuales.</p><p class="muted">Tu participación registrada: '+activeDays+' días. Sin obligación de cumplir una cuota.</p>';const stage=competent>=20?4:competent>=10?3:competent>=5?2:1;$('v-perfiles').dataset.mode=k.age<12?'junior':'youth';renderEvolvedAvatar(k,stage);$('studentHero').dataset.stage=stage;$('studentHero').dataset.age=k.age<12?'junior':'youth';$('studentStage').textContent=['Explorador','Aprendiz','Atleta','Maestro'][stage-1]+' · '+(k.age<12?'Junior':'Youth')+' · etapa '+stage+' de 4';$('studentHero').dataset.accent=$('studentAccent').value;renderAcademy(k);
  $('studentOverview').innerHTML=[[fmt(total,0)+' min','Actividad registrada esta semana'],[activeDays+'/7','Días con actividad registrada'],[competent,'Fichas competentes o consolidadas']].map(([v,l])=>'<div class="studentmetric"><b>'+esc(String(v))+'</b><span class="muted">'+esc(l)+'</span></div>').join('');
  $('studentDays').innerHTML='<h3 style="margin-top:16px">Mi semana actual</h3><div class="studentdays">'+days.map((v,i)=>'<div class="studentday"><strong>'+fmt(v,0)+'</strong><div class="track"><i style="height:'+Math.min(100,v/GOAL*100)+'%"></i></div>'+['L','M','X','J','V','S','D'][i]+'</div>').join('')+'</div><p class="muted">Minutos activos registrados · los días sin datos aparecen en cero.</p>';
  const missions=[['Explora el movimiento',activeDays,3,'Registra actividad en tres días distintos.'],['Explora tu escuela',school,1,'Participa en una estación escolar.'],['En familia',home,1,'Participa en una estación en casa, si tienes acceso.']];
@@ -1325,6 +1363,8 @@ function renderHome(show){
  catalogo:['MOVE','Catálogo','Consulta las actividades y sus referencias de esfuerzo.'],
  exportar:['INTELLIGENCE','Exportar datos','Accede a los registros exportables disponibles.']};
  const order=({admin:['panel','centros','usuarios','registrar','clases'],director:['panel','centros','usuarios','semana'],profesor:['registrar','clases','estaciones','perfiles','semana'],tutor:['familia','perfiles','estaciones','catalogo'],estudiante:['perfiles','catalogo']})[rl]||[];
+ const g0=G(),prim=({profesor:['registrar','Registrar recreo de hoy',g0?g0.name+' · '+kidsIn(g0.id).length+' estudiantes':'Elige tu grupo'],tutor:['estaciones','Registrar actividad en casa','Escanea el carné en tu estación'],estudiante:['perfiles','Ver mi avatar','Tu semana y tus logros'],admin:['panel','Ver indicadores','Actividad de todos los centros'],director:['panel','Ver indicadores del centro','Resumen semanal y programa MEP']})[rl];
+ $('homePrimary').innerHTML=prim&&show[prim[0]]?'<a class="homeprimary" href="#'+prim[0]+'"><span class="plus" aria-hidden="true">'+(prim[0]==='registrar'||prim[0]==='estaciones'?'＋':'→')+'</span><span>'+esc(prim[1])+'<small>'+esc(prim[2])+'</small></span></a>':'';
  $('homeActions').innerHTML=[...new Set([...order,...Object.keys(items)])].filter(k=>show[k]).map(k=>{const [m,t,d]=items[k];return '<a class="homeaction" href="#'+k+'"><span class="module">'+m+'</span><strong>'+t+'</strong><span class="muted">'+d+'</span><span class="arrow">Abrir →</span></a>'}).join('');
 }
 function route(){if($('tabs').hidden)return;const show=applyRole();let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'';if(!show[v])v='inicio';
