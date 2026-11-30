@@ -142,6 +142,19 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
 }
 .toast{z-index:40;max-width:min(90vw,420px);text-align:center}
 #tabs .navinstall{background:none;border:0;color:inherit;font:inherit;cursor:pointer;width:auto;margin:0;box-shadow:none}#tabs .navinstall{font-weight:700;color:#fff}@media(min-width:1000px){body.app-shell:not(.login-shell) #tabs .navinstall{width:100%;justify-content:flex-start;text-align:left}}#tabs .navinstall[hidden]{display:none!important}
+.lgshort{display:none}
+@media(max-width:999px){
+ body.app-shell:not(.login-shell) .lgfull{display:none}body.app-shell:not(.login-shell) .lgshort{display:inline}
+ body.app-shell:not(.login-shell) .brandline{order:1}
+ body.app-shell:not(.login-shell) header>.row{order:2}
+ body.app-shell:not(.login-shell) .who{order:3;flex:1 1 100%!important;flex-wrap:nowrap;justify-content:stretch!important;gap:8px}
+ body.app-shell:not(.login-shell) .who select{flex:1 1 auto;min-width:0;max-width:none!important;width:auto}
+ body.app-shell:not(.login-shell) #goCloud{flex:none;white-space:nowrap;padding:6px 14px;min-height:36px;font-size:14px}
+ body.app-shell:not(.login-shell) #whoCloud #meName{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ body.app-shell:not(.login-shell) #logout{flex:none;padding:6px 14px;min-height:36px;font-size:14px}
+ body.app-shell:not(.login-shell) #portalHelp{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:18px;font-weight:800;display:grid;place-items:center}
+ body.app-shell:not(.login-shell) #portalHelp[hidden]{display:none}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -149,9 +162,9 @@ body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3{letter-spacing:-.025em}.ca
 <header>
   <div class="brandline"><img src="avatar-icon.svg" alt=""><div><h1>AVATAR</h1><small>MUÉVETE · APRENDE · EVOLUCIONA</small></div></div>
   <p>Alfabetización física de 6 a 21 años: cada niño con su avatar, sus escalones y sus minutos activos en la escuela y en la casa.</p>
-  <div class="who" id="whoDemo"><label for="uSel">Entrar como</label><select id="uSel"></select><span class="demo-tag" id="demoTag">Modo demostración: datos solo en este navegador</span><button type="button" class="light" id="goCloud" hidden>Entrar con mi cuenta</button></div>
+  <div class="who" id="whoDemo"><label for="uSel">Entrar como</label><select id="uSel"></select><span class="demo-tag" id="demoTag">Modo demostración: datos solo en este navegador</span><button type="button" class="light" id="goCloud" hidden><span class="lgfull">Entrar con mi cuenta</span><span class="lgshort">Entrar</span></button></div>
   <div class="who" id="whoCloud" hidden><span id="meName"></span><button type="button" class="light" id="logout">Salir</button></div>
-  <div class="row"><span id="connectionStatus" role="status" style="font-size:12px;color:#8be1ca"></span><span id="portalCaption" class="portal-caption"></span><button type="button" class="helpbutton" id="portalHelp" hidden>Guía rápida</button></div><nav id="tabs" aria-label="Navegación principal">
+  <div class="row"><span id="connectionStatus" role="status" style="font-size:12px;color:#8be1ca"></span><span id="portalCaption" class="portal-caption"></span><button type="button" class="helpbutton" id="portalHelp" hidden aria-label="Guía rápida"><span class="lgfull">Guía rápida</span><span class="lgshort" aria-hidden="true">?</span></button></div><nav id="tabs" aria-label="Navegación principal">
     <a href="#inicio">Inicio</a>
     <a href="#registrar">Registrar recreo</a>
     <a href="#estaciones">Estaciones QR</a>
