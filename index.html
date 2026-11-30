@@ -91,6 +91,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* AVATAR Dashboard */
 header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}header p{font-size:14px}nav a{border-radius:10px 10px 0 0}nav a:hover{background:#ffffff20}nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .homehero{background:#132b40;color:white;border-radius:24px;padding:clamp(22px,5vw,42px);margin-bottom:24px}.homehero h2{font-size:clamp(29px,5vw,44px);margin:10px 0}.homehero p{max-width:65ch;margin:8px 0;color:#d6e8ed}.homehero .eyebrow{color:#8be1ca;font-size:13px;font-weight:800;letter-spacing:.12em}.homegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.homeaction{display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);text-decoration:none;min-height:145px;box-shadow:0 3px 12px #132b4009}.homeaction:hover{border-color:#159b87}.homeaction strong{font-size:19px}.homeaction .module{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--ok)}.homeaction .arrow{margin-top:auto;color:var(--ok);font-weight:800}.homeheading{margin:24px 0 12px}.homehint{margin-top:20px;padding:16px;border-radius:14px;background:var(--panel)} 
+/* Integrated workspace update */
+.module-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px;margin:0 0 18px}.module-summary .kpi{border:1px solid var(--line)}.module-summary .kpi b{font-size:28px}.module-note{padding:12px 16px;border-left:4px solid #159b87;background:var(--panel);border-radius:8px;margin:0 0 16px}.fx{width:100%;text-align:left;color:var(--ink);background:transparent;border-radius:8px;font-weight:400}.fx:hover{background:var(--bg)}.path48{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:12px 0}.path48 span{border:1px solid var(--line);border-radius:6px;padding:5px 0;text-align:center;font-size:12px}.path48 .done{background:var(--sun);color:var(--sunink)}.path48 .current{outline:2px solid var(--brand);outline-offset:-2px}.path48 .partial{background:var(--panel);border-color:var(--brand)}.homehero p:last-child{font-size:13px}.homeaction{min-height:128px}.searchline{margin:10px 0}.module-summary a{color:var(--brand)}@media(max-width:520px){.path48{grid-template-columns:repeat(6,minmax(0,1fr))}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -107,7 +109,7 @@ header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}heade
     <a href="#clases">Clases EF</a>
     <a href="#panel">Panel</a>
     <a href="#semana">Semana y mapa</a>
-    <a href="#perfiles">Perfiles</a>
+    <a href="#perfiles">Trayectoria</a><a href="#familia">Familia</a>
     <a href="#centros">Escuelas y grupos</a>
     <a href="#observar">Observación</a>
     <a href="#catalogo">Catálogo</a>
@@ -145,7 +147,7 @@ header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}heade
   <h2 class="homeheading">Tu espacio de trabajo</h2><div class="homegrid" id="homeActions"></div>
   <div class="homehint"><strong>Cada movimiento cuenta.</strong><div class="muted">Los minutos registrados son estimaciones según la actividad y la fuente de registro. No representan una medición individual con sensores.</div></div>
 </section>
-<section id="v-registrar">
+<section id="v-registrar"><div class="module-note"><strong>MOVE · Recreos activos</strong><div class="muted">Registra una actividad una sola vez; el tiempo es estimado a partir del juego y la asistencia.</div></div><div id="moveSummary" class="module-summary"></div>
   <div class="grid">
     <form class="card" id="fReg">
       <h2>Registrar recreo</h2>
@@ -168,7 +170,7 @@ header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}heade
   </div>
 </section>
 
-<section id="v-estaciones" hidden>
+<section id="v-estaciones" hidden><div class="module-note"><strong>MOVE · Estaciones activas</strong><div class="muted">El QR acredita una participación; los minutos corresponden a la duración configurada de la estación, no a una medición con sensores.</div></div>
   <div class="grid">
     <div class="card">
       <h2 id="stTitle">Estaciones</h2>
@@ -195,12 +197,12 @@ header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}heade
     <h2 style="margin:0" id="clTitle">Clases de Educación Física</h2>
     <div class="row"><label for="clGrade" style="margin:0">Grado del grupo</label><select id="clGrade" style="width:auto"><option value="">Sin definir</option></select></div>
   </div>
-  <div class="card"><h3 id="muTitle">Programa del MEP</h3><div class="units" id="muList"></div>
+  <div id="learnSummary" class="module-summary"></div><div class="card"><h3 id="muTitle">Programa del MEP</h3><div class="units" id="muList"></div>
     <p class="note" id="muNote"></p></div>
   <div class="grid" style="margin-top:20px">
     <div class="card">
       <div class="row seg" id="cyTabs"></div>
-      <div id="fxList"></div>
+      <label for="fxSearch">Buscar ficha del escalón</label><input id="fxSearch" class="searchline" type="search" placeholder="Nombre, competencia o unidad MEP"><div id="fxList"></div>
     </div>
     <div class="card" id="fxCard">
       <p class="muted" id="fxEmpty">Elige una ficha para ver su teoría, práctica y evaluación.</p>
@@ -214,11 +216,11 @@ header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}heade
     <h2 style="margin:0" id="dTitle">Panel</h2>
     <div class="row"><select id="dSchool" aria-label="Centro" style="width:auto"></select><select id="dWeeks" aria-label="Semanas" style="width:auto"><option value="4">4 semanas</option><option value="6" selected>6 semanas</option><option value="8">8 semanas</option><option value="12">12 semanas</option></select></div>
   </div>
-  <div class="kpis" id="dKpis"></div>
+  <div class="module-note"><strong>INTELLIGENCE · Evidencia institucional</strong><div class="muted">Los datos representan actividad registrada, no toda la actividad del estudiante. La ausencia de registro no demuestra sedentarismo. Se excluyen grupos de menos de cinco.</div></div><div class="kpis" id="dKpis"></div>
   <div class="card" style="margin-top:20px"><h3 id="dChartTitle">Minutos activos por niño al día, por semana</h3><div class="fig" id="dChart" style="min-height:260px"></div><p class="muted">Línea punteada: meta OMS de 60 minutos diarios. El recreo es solo una parte de esa meta.</p></div>
   <div class="card" style="margin-top:20px"><h3>Por grupo</h3><div class="scroll"><table id="dTable"></table></div>
     <p class="note">Valor de cada celda: minutos activos promedio por niño al día en esa semana. Los grupos con menos de 5 niños no se muestran ni entran en los promedios. «Días con registro» cuenta lunes a viernes con recreo o marcados sin recreo.</p>
-    <div class="row" style="margin-top:12px"><button type="button" class="ghost" id="dCsv">Copiar CSV del panel</button></div>
+    <div class="row" style="margin-top:12px"><button type="button" class="ghost" id="dCsv">Copiar CSV del panel</button><button type="button" class="ghost" id="dDownload">Descargar CSV</button></div>
     <textarea id="dOut" readonly hidden style="margin-top:12px;min-height:160px;font-size:13px"></textarea>
   </div>
   <div class="card" style="margin-top:20px"><h3>Ejecución del programa de Educación Física del MEP</h3><div class="scroll"><table id="dMep" class="heat"></table></div>
@@ -249,7 +251,7 @@ header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}heade
   <p class="note">Estimaciones a partir de valores promedio del compendio, no diagnósticos médicos. Cada niño usa el METy de su banda de edad. Cortes juveniles provisionales: moderado desde 4 METy, vigoroso desde 6; en menores el vigoroso no cuenta doble. Los días sin dato cuentan 0 hasta completar la semana.</p>
 </section>
 
-<section id="v-perfiles" hidden>
+<section id="v-perfiles" hidden><div class="module-note"><strong>EVOLVE · Pasaporte físico</strong><div class="muted">Seguimiento personal de actividad, competencias y pruebas. Sin rankings entre estudiantes.</div></div>
   <div class="grid">
     <div class="card">
       <h2 id="pListTitle">Niños del grupo</h2>
@@ -274,7 +276,7 @@ header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}heade
         <div class="bar" style="margin:8px 0 4px"><i id="pBar"></i></div>
         <table><tbody id="pStats"></tbody></table>
         <h3 style="margin-top:18px">Escalones de desarrollo</h3>
-        <div id="pSteps"></div>
+        <div id="pSteps"></div><div id="pPath"></div>
         <h3 style="margin-top:18px">Capacidades</h3>
         <div id="pCaps"></div>
         <h3 style="margin-top:18px">Pruebas físicas</h3>
@@ -303,7 +305,8 @@ header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}heade
   </div>
 </section>
 
-<section id="v-centros" hidden>
+<section id="v-familia" hidden><div class="homehero"><div class="eyebrow">AVATAR HOME</div><h2>Actividad en familia</h2><p>Consulta la actividad registrada de tus hijos y explora ideas para moverse juntos.</p></div><div id="familySummary" class="homegrid"></div><div class="card" style="margin-top:18px"><h3>Ideas de movimiento</h3><p>Caminar juntos, bailar, jugar con una pelota o practicar equilibrio. Adapta la actividad a la edad y capacidades de cada estudiante.</p><a class="homeaction" href="#estaciones"><strong>Registrar actividad en casa</strong><span class="muted">Usa las estaciones existentes.</span></a></div></section>
+<section id="v-centros" hidden><div id="adminSummary" class="module-summary"></div>
   <div class="grid">
     <div class="card">
       <h2>Escuelas y colegios</h2>
@@ -682,11 +685,11 @@ function renderUsers(){
   $('uList').innerHTML=['admin','director','profesor','tutor'].map(rl=>{const xs=visible.filter(x=>x.role===rl);if(!xs.length)return '';return `<h3 style="margin:14px 0 6px">${ROLE[rl]}</h3>`+xs.map(x=>{const sc=x.role==='director'?esc(school(x.schoolId)?.name||'Sin centro'):x.role==='profesor'?(x.groupIds||[]).map(id=>esc(groupOf(id)?.name||'')).join(', ')||'Sin grupos':x.role==='tutor'?(x.kidIds||[]).map(id=>esc(kidOf(id)?.name||'')).join(', ')||'Sin niños':'Toda la app';return `<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(x.name)}</strong>${x.id===u.id?' <span class="pill mod">tú</span>':''}<div class="muted">${sc}</div></div><button type="button" class="ghost" data-eu="${esc(x.id)}">Editar</button></div>`}).join('')}).join('');
 }
 function applyRole(){const ta=document.querySelector('#tabs a[href="#estaciones"]');if(ta)ta.textContent=role()==='tutor'?'Estaciones en casa':'Estaciones QR';
-  const show={inicio:true,estaciones:can.stations(),clases:can.classes(),panel:can.panel(),registrar:can.register(),semana:can.week(),perfiles:role()!=='director',centros:can.centros(),observar:can.observe(),catalogo:true,exportar:can.exportar(),usuarios:can.users()};
+  const show={inicio:true,familia:role()==='tutor',estaciones:can.stations(),clases:can.classes(),panel:can.panel(),registrar:can.register(),semana:can.week(),perfiles:role()!=='director',centros:can.centros(),observar:can.observe(),catalogo:true,exportar:can.exportar(),usuarios:can.users()};
   document.querySelectorAll('#tabs a').forEach(a=>a.hidden=!show[a.getAttribute('href').slice(1)]);
   return show;
 }
-function renderAll(){if(typeof renderStations==='function'){renderStations();renderClases()}$('regNote').textContent=CLOUD?'Guardado en la nube: el director y los encargados lo ven al instante según su rol.':'Modo demostración: los datos se guardan solo en este navegador.';renderUsers();applyRole();renderCtx();renderReg();renderQuick();renderWeek();renderProfiles();renderCentros();renderObs()}
+function renderAll(){if(typeof renderStations==='function'){renderStations();renderClases()}$('regNote').textContent=CLOUD?'Guardado en la nube: el director y los encargados lo ven al instante según su rol.':'Modo demostración: los datos se guardan solo en este navegador.';renderUsers();applyRole();renderCtx();renderReg();renderQuick();renderWeek();renderProfiles();renderCentros();renderObs();renderModuleSummaries();if(!$('v-inicio').hidden)renderHome(applyRole());if(!$('v-familia').hidden&&role()==='tutor')renderFamily()}
 
 /* --- registro rápido --- */
 let lastSaved=null;
@@ -838,8 +841,8 @@ function escalones(k){ // 4 ciclos por grado, 12 grados
   return {grade,age,steps:out,cur:out.find(s=>!s.ok)||out[3]};
 }
 function renderGrowth(k){
-  if(!FX){$('pSteps').innerHTML='<p class="muted">Cargando contenido…</p>';loadContent();return}
-  const E=escalones(k);
+  $('pPath').innerHTML='';if(!FX){$('pSteps').innerHTML='<p class="muted">Cargando contenido…</p>';loadContent();return}
+  const E=escalones(k);const path=Array.from({length:48},(_,i)=>{const fs=FX.filter(f=>f.age===6+Math.floor(i/4)&&f.c===i%4+1),done=fs.filter(f=>okLevel(S.evals[k.id+'|'+f.id])).length,ev=fs.filter(f=>S.evals[k.id+'|'+f.id]).length;return {n:i+1,done,ev,total:fs.length,ok:fs.length>0&&done>=Math.ceil(fs.length*.75)}});$('pPath').innerHTML='<p class="muted">Trayectoria completa · '+path.filter(p=>p.ok).length+' escalones con evidencia suficiente</p><div class="path48">'+path.map(p=>'<span class="'+(p.ok?'done':p.ev?'partial':'')+(p.n===E.cur.n?' current':'')+'" title="Escalón '+p.n+': '+p.done+' de '+p.total+' fichas competentes">'+p.n+'</span>').join('')+'</div><p class="note">Dorado: superado · borde: en curso o con evaluación · sin color: sin evidencia. Los escalones no evaluados no se consideran fallidos.</p>';
   $('pSteps').innerHTML=`<p class="muted">Escalón ${E.cur.n} de ${ESC_TOTAL} · ${E.grade}.° año, ciclo ${E.cur.c}. Se supera con 3 de cada 4 fichas evaluadas como competente o consolidada.</p><div class="ladder">${E.steps.map(s=>`<div class="step${s.ok?' done':''}${s===E.cur&&!s.ok?' cur':''}"><b>${s.n}</b>${s.ok?'Superado':`${s.done} de ${s.total} fichas`}</div>`).join('')}</div>`;
   const mine=Object.entries(S.evals).filter(([key])=>key.startsWith(k.id+'|')).map(([key,l])=>({f:FX.find(f=>f.id===key.split('|')[1]),l})).filter(x=>x.f);
   $('pCaps').innerHTML=mine.length?CAPS.map(([cap,doms])=>{const xs=mine.filter(x=>doms.includes(x.f.d));if(!xs.length)return '';const pct=xs.filter(x=>okLevel(x.l)).length/xs.length*100;
@@ -911,7 +914,7 @@ function kKids(q){if(!kioskSt)return;q=q.trim().toLowerCase();const gs=S.groups.
 let clCycle=1,clFx='',clUnit='';
 function renderClases(){
   if(!can.classes())return;
-  const g=G();
+  $('learnSummary').innerHTML='';const g=G();
   $('clGrade').innerHTML='<option value="">Sin definir</option>'+Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}.°</option>`).join('');
   if(!g){$('clTitle').textContent='Clases de Educación Física';$('muList').innerHTML='<p class="muted">Elige un grupo.</p>';$('fxList').innerHTML='';return}
   $('clGrade').value=g.grade||'';$('clTitle').textContent=`Clases de Educación Física · ${g.name}`;
@@ -926,10 +929,10 @@ function renderClases(){
   $('muNote').textContent=`Programa: I y II Ciclos (2013) y III Ciclo y Educación Diversificada (2011). Alineación con las fichas: propuesta pendiente de revisión por docentes de Educación Física.`;
   const age=contentAge(g);
   $('cyTabs').innerHTML=[1,2,3,4].map(c=>`<button type="button" class="ghost" data-cy="${c}" aria-pressed="${c===clCycle}">Escalón ${(g.grade-1)*4+c}</button>`).join('');
-  const fs=FX.filter(f=>f.age===age&&f.c===clCycle);
+  const term=$('fxSearch').value.trim().toLocaleLowerCase('es');const allFs=FX.filter(f=>f.age===age&&f.c===clCycle);const fs=allFs.filter(f=>!term||[f.t,f.d,MEP.find(u=>u.id===f.u)?.mep].some(v=>String(v||'').toLocaleLowerCase('es').includes(term)));
   $('fxList').innerHTML=`<p class="muted">Ciclo ${clCycle} de ${g.grade}.° año (contenido de ${age} años): ${fs.length} fichas.</p>`+fs.map(f=>{const given=cls.filter(e=>e.lessonId===f.id),evN=kids.filter(k=>S.evals[k.id+'|'+f.id]).length;const u=MEP.find(x=>x.id===f.u);
-    return `<div class="fx" data-fx="${f.id}"${clFx===f.id?' aria-current="true"':''}><div><strong>${esc(f.t)}</strong><div class="muted">Semana ${f.w} · ${esc(f.d)}${u?' · MEP: '+esc(u.mep):''}</div></div><div style="text-align:right;white-space:nowrap">${given.length?'<span class="good">Dada</span>':'<span class="muted">Pendiente</span>'}<div class="muted">${evN}/${kids.length} evaluados</div></div></div>`}).join('');
-  renderFicha();
+    return `<button type="button" class="fx" data-fx="${f.id}"${clFx===f.id?' aria-current="true"':''}><div><strong>${esc(f.t)}</strong><div class="muted">Semana ${f.w} · ${esc(f.d)}${u?' · MEP: '+esc(u.mep):''}</div></div><div style="text-align:right;white-space:nowrap">${given.length?'<span class="good">Dada</span>':'<span class="muted">Pendiente</span>'}<div class="muted">${evN}/${kids.length} evaluados</div></div></button>`}).join('');
+  $('learnSummary').innerHTML=moduleKpis([[units.length,'Unidades del grado'],[cls.length,'Clases registradas'],[allFs.length,'Fichas del escalón'],[fs.length,'Fichas visibles']]);renderFicha();
 }
 function evalGrid(kids,get,key){return kids.map(k=>`<div class="evrow"><span class="row" style="gap:6px;flex-wrap:nowrap">${avatar(k.avatar,24)}${esc(k.name)}</span><div class="lv">${LEVELS.map(([v,l])=>`<button type="button" data-ev="${esc(key)}" data-kid="${esc(k.id)}" data-lv="${v}" aria-pressed="${get(k)===v}">${l}</button>`).join('')}</div></div>`).join('')||'<p class="muted">Sin niños.</p>'}
 let clAbsent=[];
@@ -1104,14 +1107,28 @@ $('dSchool').addEventListener('change',renderPanel);$('dWeeks').addEventListener
 $('dCsv').addEventListener('click',async()=>{const t=csv([['semana','centro','grupo','ninos','min_activos_por_nino_dia','dias_con_registro','recreos','participacion'],...panelRows.filter(r=>r.kids>=5).map(r=>[r.ws,school(r.school)?.name||'',r.name,r.kids,r.act.toFixed(1),r.days,r.rec,r.part==null?'':(r.part*100).toFixed(0)])]);
   $('dOut').hidden=false;$('dOut').value=t;try{await navigator.clipboard.writeText(t);toast('CSV copiado')}catch(e){$('dOut').select();toast('Selecciona y copia el CSV')}});
 
-const VIEWS=['inicio','panel','registrar','estaciones','clases','semana','perfiles','centros','observar','catalogo','exportar','usuarios'];
+function moduleKpis(items){return items.map(([v,l])=>'<div class="kpi"><b>'+esc(String(v))+'</b><span class="muted">'+esc(l)+'</span></div>').join('')}
+function renderModuleSummaries(){
+ const g=G();$('moveSummary').innerHTML=can.register()&&g?moduleKpis([[S.entries.filter(e=>e.groupId===g.id&&e.date===ymd(new Date())&&e.kind!=='clase').length,'Recreos registrados hoy'],[kidsIn(g.id).length,'Estudiantes activos del grupo'],[S.stations.filter(x=>x.active&&x.schoolId===g.schoolId).length,'Estaciones activas del centro']]):'';
+ $('adminSummary').innerHTML=can.centros()?moduleKpis([[scopeSchools().length,'Centros accesibles'],[scopeGroups().length,'Grupos accesibles']]):'';
+}
+function renderFamily(){
+ if(role()!=='tutor'){$('familySummary').innerHTML='';return}
+ const start=monday(ymd(new Date())),end=addDays(start,6);
+ const ks=S.kids.filter(k=>k.active&&(me()?.kidIds||[]).includes(k.id));
+ $('familySummary').innerHTML=ks.map(k=>{const w=week(k.groupId,start),p=w.per[k.id],home=S.checkins.filter(c=>c.kidId===k.id&&c.place==='casa'&&c.date>=start&&c.date<=end),mins=home.reduce((n,c)=>n+((GAME[c.game]?.v[band(k.age)]||0)>=MOD?c.minutes:0),0);return '<div class="card"><div class="row">'+avatar(k.avatar,56)+'<h3>'+esc(k.name)+'</h3></div><p><strong>'+fmt((p?.act||0)+mins,0)+' min</strong> activos registrados esta semana</p><p class="muted">'+fmt(mins,0)+' min en casa · '+home.length+' participaciones</p><button type="button" data-family-k="'+esc(k.id)+'">Ver trayectoria</button></div>'}).join('')||'<p class="muted">No hay estudiantes vinculados a esta cuenta.</p>';
+}
+$('familySummary').addEventListener('click',e=>{const b=e.target.closest('[data-family-k]');if(!b||role()!=='tutor'||!(me()?.kidIds||[]).includes(b.dataset.familyK))return;curKid=b.dataset.familyK;renderProfiles();location.hash='perfiles'});
+$('fxSearch').addEventListener('input',()=>renderClases());
+$('dDownload').addEventListener('click',()=>{if(!can.panel())return;const safe=v=>/^[=+@\-\t\r\n]/.test(String(v))?"'"+v:v;const rows=panelRows.filter(r=>r.kids>=5).map(r=>[r.ws,safe(school(r.school)?.name||''),safe(r.name),r.kids,r.act.toFixed(1),r.days,r.rec,r.part==null?'':(r.part*100).toFixed(0)]);const blob=new Blob(['\ufeff'+csv([['semana','centro','grupo','ninos','min_activos_por_nino_dia','dias_con_registro','recreos','participacion'],...rows])],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='avatar-panel.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+const VIEWS=['inicio','familia','panel','registrar','estaciones','clases','semana','perfiles','centros','observar','catalogo','exportar','usuarios'];
 function renderHome(show){
  const rl=role();
  $('homeTitle').textContent='Tu espacio · '+(ROLE[rl]||'AVATAR');
  $('homeIntro').textContent=({admin:'Gestiona los centros educativos, los accesos y el seguimiento del programa.',director:'Consulta la actividad registrada y organiza la gestión de tu centro educativo.',profesor:'Registra el movimiento, prepara tus clases y acompaña el progreso de tus estudiantes.',tutor:'Acompaña el desarrollo físico y la actividad de tus hijos desde casa.'})[rl]||'';
  $('homeMode').textContent=CLOUD?'Cuenta conectada · acceso según tu rol':'Demostración · datos locales de este navegador';
  const items={
- registrar:['MOVE','Registrar recreo','Registra juegos, asistencia y minutos de actividad.'],
+ familia:['HOME','Actividad en familia','Consulta tus hijos y las actividades en casa.'],registrar:['MOVE','Registrar recreo','Registra juegos, asistencia y minutos de actividad.'],
  estaciones:['MOVE',rl==='tutor'?'Estaciones en casa':'Estaciones QR','Accede al registro de actividades por estación.'],
  clases:['LEARN','Educación Física','Consulta unidades, fichas y evaluaciones.'],
  perfiles:['EVOLVE','Trayectoria y perfiles','Consulta el desarrollo y las capacidades físicas.'],
@@ -1122,14 +1139,14 @@ function renderHome(show){
  observar:['INTELLIGENCE','Observación SOPLAY','Registra observaciones de las áreas de juego.'],
  catalogo:['MOVE','Catálogo','Consulta las actividades y sus referencias de esfuerzo.'],
  exportar:['INTELLIGENCE','Exportar datos','Accede a los registros exportables disponibles.']};
- const order=({admin:['panel','centros','usuarios','registrar','clases'],director:['panel','centros','usuarios','semana'],profesor:['registrar','clases','estaciones','perfiles','semana'],tutor:['perfiles','estaciones','catalogo']})[rl]||[];
+ const order=({admin:['panel','centros','usuarios','registrar','clases'],director:['panel','centros','usuarios','semana'],profesor:['registrar','clases','estaciones','perfiles','semana'],tutor:['familia','perfiles','estaciones','catalogo']})[rl]||[];
  $('homeActions').innerHTML=[...new Set([...order,...Object.keys(items)])].filter(k=>show[k]).map(k=>{const [m,t,d]=items[k];return '<a class="homeaction" href="#'+k+'"><span class="module">'+m+'</span><strong>'+t+'</strong><span class="muted">'+d+'</span><span class="arrow">Abrir →</span></a>'}).join('');
 }
 function route(){if($('tabs').hidden)return;const show=applyRole();let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'';if(!show[v])v='inicio';
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  document.querySelector('.ctx').hidden=['inicio','catalogo','centros','usuarios','panel'].includes(v)||role()==='tutor';if(v!=='estaciones')stopKiosk();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
-  if(v==='inicio')renderHome(show);if(v==='semana'){lastLit=-1;renderWeek()}if(v==='panel')renderPanel();if(v==='clases')renderClases();if(v==='estaciones')renderStations()}
+  document.querySelector('.ctx').hidden=['inicio','familia','catalogo','centros','usuarios','panel'].includes(v)||role()==='tutor';if(v!=='estaciones')stopKiosk();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+  if(v==='inicio')renderHome(show);if(v==='familia')renderFamily();if(v==='semana'){lastLit=-1;renderWeek()}if(v==='panel')renderPanel();if(v==='clases')renderClases();if(v==='estaciones')renderStations()}
 window.addEventListener('hashchange',route);
 const mapObs=new ResizeObserver(()=>{if(!$('v-semana').hidden&&G()){const l=lastLit;lastLit=-1;drawMap(Math.max(0,l),G())}if(!$('v-panel').hidden&&lastSeries.length)drawTrend(lastSeries)});mapObs.observe($('map'));mapObs.observe($('dChart'));
 renderCat();
