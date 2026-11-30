@@ -163,7 +163,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
   <div class="grid">
     <div class="card">
       <h2 id="stTitle">Estaciones</h2>
-      <p class="muted">Cada estación es un juego en un punto del patio con un celular o tablet en modo estación. El niño muestra su carné y queda registrado, sin sonido.</p>
+      <p class="muted" id="stIntro"></p>
       <div id="stList"></div>
       <form id="fSt" class="row" style="align-items:flex-end;margin-top:12px">
         <div style="flex:2 1 160px"><label for="stName">Nombre de la estación</label><input id="stName" required placeholder="Cuerdas junto a la cancha"></div>
@@ -260,7 +260,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
           <button type="button" class="avbtn" id="pAvatar" aria-label="Cambiar avatar"></button>
           <div><h2 id="pName" style="margin:0"></h2><div class="muted" id="pWhere"></div></div>
         </div>
-        <div class="muted" style="margin-top:16px">Esta semana: minutos activos promedio por día</div>
+        <div class="muted" style="margin-top:16px">Esta semana: minutos activos promedio por día, escuela y casa (meta: 60)</div>
         <div class="big" id="pAvg">0</div>
         <div class="bar" style="margin:8px 0 4px"><i id="pBar"></i></div>
         <table><tbody id="pStats"></tbody></table>
@@ -485,7 +485,9 @@ function seed(){
   plan.forEach(([game,min,ab],i)=>{const date=addDays(m,i);if(date<=today)entries.push({id:uid(),groupId:g.id,date,game,min,absent:ab.map(byName)})});
   const users=[{id:'u-admin',name:'Administrador',role:'admin',email:''},{id:'u-dir',name:'Directora Laura (ejemplo)',role:'director',schoolId:sc.id},{id:'u-prof',name:'Profesor Carlos (ejemplo)',role:'profesor',groupIds:[g.id]},{id:'u-tutor',name:'María, mamá de Valeria (ejemplo)',role:'tutor',kidIds:['k0']}];
   const stations=[{id:'st1',schoolId:sc.id,name:'Cuerdas junto a la cancha',game:'cuerda',minutes:10,active:true},{id:'st2',schoolId:sc.id,name:'Cancha de fútbol',game:'mejenga',minutes:15,active:true},{id:'st3',schoolId:sc.id,name:'Rayuelas del pasillo',game:'rayuela',minutes:10,active:true}];
+  stations.push({id:'st-casa',schoolId:null,ownerId:'u-tutor',name:'Patio de la casa',game:'cuerda',minutes:10,active:true});
   const checkins=[];kids.slice(0,14).forEach((k,i)=>{const d=addDays(m,i%5);if(d<=today)checkins.push({id:uid(),kidId:k.id,stationId:stations[i%3].id,date:d,game:stations[i%3].game,minutes:stations[i%3].minutes})});
+  [1,3].forEach(i=>{const d=addDays(m,i);if(d<=today)checkins.push({id:uid(),kidId:'k0',stationId:'st-casa',date:d,game:'cuerda',minutes:10,place:'casa'})});
   const lessons=['K9-W01','K9-W02','K9-W03'];
   lessons.forEach((l,i)=>{const date=addDays(m,-7*(3-i));entries.push({id:uid(),groupId:g.id,date,game:['obstaculos','relevos','quedo'][i],min:40,absent:[],kind:'clase',unitId:'g4t1',lessonId:l})});
   const evals={},LV=['desarrollo','competente','competente','consolidada','inicial','competente'];kids.forEach((k,i)=>lessons.forEach((l,j)=>{evals[k.id+'|'+l]=LV[(i+j)%LV.length]}));
@@ -520,7 +522,7 @@ const role=()=>me()?.role||'admin';
 function scopeGroups(){const u=me();if(!u)return [];if(u.role==='admin')return S.groups;if(u.role==='director')return S.groups.filter(g=>g.schoolId===u.schoolId);if(u.role==='profesor')return S.groups.filter(g=>(u.groupIds||[]).includes(g.id));return S.groups.filter(g=>S.kids.some(k=>k.groupId===g.id&&(u.kidIds||[]).includes(k.id)))}
 function scopeSchools(){const u=me();if(u?.role==='admin')return S.schools;if(u?.role==='director')return S.schools.filter(s=>s.id===u.schoolId);const ids=new Set(scopeGroups().map(g=>g.schoolId));return S.schools.filter(s=>ids.has(s.id))}
 function scopeKids(gid){const u=me(),ks=kidsIn(gid);if(u?.role==='tutor')return ks.filter(k=>(u.kidIds||[]).includes(k.id));if(u?.role==='director')return [];return ks}
-const can={stations:()=>['admin','director','profesor'].includes(role()),classes:()=>['admin','profesor'].includes(role()),panel:()=>['admin','director','profesor'].includes(role()),register:()=>['admin','profesor'].includes(role()),week:()=>role()!=='tutor',editKids:()=>['admin','profesor'].includes(role()),centros:()=>['admin','director'].includes(role()),users:()=>['admin','director'].includes(role()),exportar:()=>role()!=='tutor',observe:()=>['admin','profesor'].includes(role())};
+const can={stations:()=>['admin','director','profesor','tutor'].includes(role()),classes:()=>['admin','profesor'].includes(role()),panel:()=>['admin','director','profesor'].includes(role()),register:()=>['admin','profesor'].includes(role()),week:()=>role()!=='tutor',editKids:()=>['admin','profesor'].includes(role()),centros:()=>['admin','director'].includes(role()),users:()=>['admin','director'].includes(role()),exportar:()=>role()!=='tutor',observe:()=>['admin','profesor'].includes(role())};
 let curSchool='',curGroup='',curKid='';
 const G=()=>groupOf(curGroup);
 
@@ -534,7 +536,7 @@ function week(gid,start){
     indicated.add(e.date);const di=days.indexOf(e.date);
     kids.forEach(k=>{const c=kidEntry(k,e);if(!c)return;const p=per[k.id];p.n++;p.act+=c.active;p.mh+=c.metyh;p.days[di]+=c.active});
   });
-  S.checkins.filter(c=>c.date>=days[0]&&c.date<=days[6]&&per[c.kidId]).forEach(c=>{const k=kidOf(c.kidId),gm=GAME[c.game];if(!k||!gm)return;const mety=gm.v[band(k.age)],act=mety>=MOD?c.minutes:0,p=per[k.id];p.act+=act;p.mh+=mety*c.minutes/60;p.days[days.indexOf(c.date)]+=act;p.st=(p.st||0)+1;indicated.add(c.date)});
+  S.checkins.filter(c=>c.place!=='casa'&&c.date>=days[0]&&c.date<=days[6]&&per[c.kidId]).forEach(c=>{const k=kidOf(c.kidId),gm=GAME[c.game];if(!k||!gm)return;const mety=gm.v[band(k.age)],act=mety>=MOD?c.minutes:0,p=per[k.id];p.act+=act;p.mh+=mety*c.minutes/60;p.days[days.indexOf(c.date)]+=act;p.st=(p.st||0)+1;indicated.add(c.date)});
   S.rest.filter(r=>r.groupId===gid&&days.includes(r.date)).forEach(r=>indicated.add(r.date));
   const n=kids.length||1,vals=Object.values(per),tot=vals.reduce((a,p)=>a+p.act,0),mh=vals.reduce((a,p)=>a+p.mh,0);
   const dayAct=days.map((_,i)=>vals.reduce((a,p)=>a+p.days[i],0)/n);
@@ -617,11 +619,12 @@ function renderProfiles(){
   $('pName').textContent=k.name;
   $('pWhere').textContent=`${k.age} años · ${groupOf(k.groupId)?.name||''} · ${sc?sc.kind+' '+sc.name:''} · ${AV[k.avatar%AV.length][0]}`;
   const w=week(k.groupId,wStart),p=w.per[k.id]||{n:0,act:0,mh:0};
-  $('pAvg').textContent=fmt(p.act/7,0);
-  $('pBar').style.width=Math.min(100,p.act/7/GOAL*100)+'%';
-  $('pStats').innerHTML=[['Recreos y clases esta semana',p.n],['Pasadas por estaciones esta semana',p.st||0],['Minutos activos esta semana',fmt(p.act,0)],['METy-h esta semana',fmt(p.mh)],['Banda de edad (compendio)',BANDS[band(k.age)]],['Consentimiento del encargado',k.consent?'<span class="good">Sí</span>':'<span class="flag">Pendiente</span>'],['Encargados',esc(S.users.filter(u=>u.role==='tutor'&&(u.kidIds||[]).includes(k.id)).map(u=>u.name).join(', ')||'Sin vincular')]].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
+  const home=S.checkins.filter(c=>c.kidId===k.id&&c.place==='casa'&&c.date>=wStart&&c.date<=addDays(wStart,6)),homeAct=home.reduce((s,c)=>s+((GAME[c.game]?.v[band(k.age)]||0)>=MOD?c.minutes:0),0);
+  $('pAvg').textContent=fmt((p.act+homeAct)/7,0);
+  $('pBar').style.width=Math.min(100,(p.act+homeAct)/7/GOAL*100)+'%';
+  $('pStats').innerHTML=[['Recreos y clases esta semana',p.n],['Pasadas por estaciones de la escuela',p.st||0],['Minutos activos en casa esta semana',`${fmt(homeAct,0)} · ${home.length} pasadas`],['Minutos activos en la escuela esta semana',fmt(p.act,0)],['METy-h esta semana',fmt(p.mh)],['Banda de edad (compendio)',BANDS[band(k.age)]],['Consentimiento del encargado',k.consent?'<span class="good">Sí</span>':'<span class="flag">Pendiente</span>'],['Encargados',esc(S.users.filter(u=>u.role==='tutor'&&(u.kidIds||[]).includes(k.id)).map(u=>u.name).join(', ')||'Sin vincular')]].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
   const hist=[...S.entries.filter(e=>e.groupId===k.groupId&&!e.absent.includes(k.id)).map(e=>({date:e.date,label:(GAME[e.game]?.name||'')+(e.kind==='clase'?' · clase EF':' · recreo'),min:e.min,game:e.game})),
-    ...S.checkins.filter(c=>c.kidId===k.id).map(c=>({date:c.date,label:(GAME[c.game]?.name||'')+' · estación',min:c.minutes,game:c.game}))].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
+    ...S.checkins.filter(c=>c.kidId===k.id).map(c=>({date:c.date,label:(GAME[c.game]?.name||'')+(c.place==='casa'?' · estación en casa':' · estación escolar'),min:c.minutes,game:c.game}))].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
   $('pHist').tBodies[0].innerHTML=hist.length?hist.map(e=>`<tr><td>${esc(nice(e.date))}</td><td>${esc(e.label)}</td><td class="n">${e.min}</td><td class="n">${GAME[e.game]?fmt(GAME[e.game].v[band(k.age)]):'–'}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">Sin actividad todavía.</td></tr>';
   renderGrowth(k);
   $('eName').value=k.name;$('eAge').value=k.age;$('eConsent').checked=!!k.consent;
@@ -669,7 +672,7 @@ function renderUsers(){
   $('invList').innerHTML=CLOUD&&S.invites?.length?`<h3 style="margin:0 0 6px">Códigos pendientes</h3>`+S.invites.filter(i=>!i.used_by).map(i=>`<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(i.code)}</strong> · ${esc(i.name)}<div class="muted">${ROLE[i.role]}</div></div><button type="button" class="ghost" data-di="${esc(i.code)}">Anular</button></div>`).join('')+'<div style="height:16px"></div>':'';
   $('uList').innerHTML=['admin','director','profesor','tutor'].map(rl=>{const xs=visible.filter(x=>x.role===rl);if(!xs.length)return '';return `<h3 style="margin:14px 0 6px">${ROLE[rl]}</h3>`+xs.map(x=>{const sc=x.role==='director'?esc(school(x.schoolId)?.name||'Sin centro'):x.role==='profesor'?(x.groupIds||[]).map(id=>esc(groupOf(id)?.name||'')).join(', ')||'Sin grupos':x.role==='tutor'?(x.kidIds||[]).map(id=>esc(kidOf(id)?.name||'')).join(', ')||'Sin niños':'Toda la app';return `<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(x.name)}</strong>${x.id===u.id?' <span class="pill mod">tú</span>':''}<div class="muted">${sc}</div></div><button type="button" class="ghost" data-eu="${esc(x.id)}">Editar</button></div>`}).join('')}).join('');
 }
-function applyRole(){
+function applyRole(){const ta=document.querySelector('#tabs a[href="#estaciones"]');if(ta)ta.textContent=role()==='tutor'?'Estaciones en casa':'Estaciones QR';
   const show={estaciones:can.stations(),clases:can.classes(),panel:can.panel(),registrar:can.register(),semana:can.week(),perfiles:role()!=='director',centros:can.centros(),observar:can.observe(),catalogo:true,exportar:can.exportar(),usuarios:can.users()};
   document.querySelectorAll('#tabs a').forEach(a=>a.hidden=!show[a.getAttribute('href').slice(1)]);
   return show;
@@ -731,8 +734,8 @@ async function loadCloud(user){
     obs:ob.map(r=>({id:r.id,groupId:r.group_id,date:r.date,zone:r.zone,sed:r.sed,walk:r.walk,vig:r.vig})),
     users:pf.map(p=>({id:p.id,name:p.name,email:p.email,role:p.role,schoolId:p.school_id,groupIds:tg.filter(t=>t.user_id===p.id).map(t=>t.group_id),kidIds:tk.filter(t=>t.user_id===p.id).map(t=>t.kid_id)})),
     invites:inv,counts:{},
-    stations:stn.map(r=>({id:r.id,schoolId:r.school_id,name:r.name,game:r.game,minutes:r.minutes,active:r.active})),
-    checkins:chk.map(r=>({id:r.id,kidId:r.kid_id,stationId:r.station_id,date:r.date,game:r.game,minutes:r.minutes})),
+    stations:stn.map(r=>({id:r.id,schoolId:r.school_id,ownerId:r.owner_id,name:r.name,game:r.game,minutes:r.minutes,active:r.active})),
+    checkins:chk.map(r=>({id:r.id,kidId:r.kid_id,stationId:r.station_id,date:r.date,game:r.game,minutes:r.minutes,place:r.place||'escuela'})),
     evals:Object.fromEntries(evs.map(r=>[r.kid_id+'|'+r.lesson_id,r.level])),unitEvals:Object.fromEntries(uev.map(r=>[r.kid_id+'|'+r.unit_id,r.level])),
     tests:fts.map(r=>({id:r.id,kidId:r.kid_id,test:r.test,value:+r.value,date:r.date}))};
   if(prof.role==='director'){const d=await ok(sb.rpc('school_dashboard',{p_school:prof.school_id,p_last_monday:monday(today),p_weeks:1}));d.forEach(r=>S.counts[r.group_id]=r.kids)}
@@ -845,33 +848,35 @@ function qrSvg(text,size=4){if(typeof qrcode!=='function')return '<p class="mute
 const carnetCode=k=>'CM1:'+k.id;
 function renderStations(){
   if(!can.stations())return;
-  const sc=school(curSchool),g=G();
-  $('stTitle').textContent=sc?`Estaciones de ${sc.name}`:'Estaciones';
-  const sts=S.stations.filter(s=>s.schoolId===curSchool);
+  const home=role()==='tutor',sc=school(curSchool),g=G();
+  $('stTitle').textContent=home?'Estaciones en casa':sc?`Estaciones de ${sc.name}`:'Estaciones';
+  $('stIntro').textContent=home?'Arma estaciones en la casa (cuerda, rayuela, circuito). Abre el modo estación en tu celular y lee el carné de tu hijo: los minutos se suman a su perfil como actividad en casa.':'Cada estación es un juego en un punto del patio con un celular o tablet en modo estación. El niño muestra su carné y queda registrado, sin sonido.';
+  const sts=home?S.stations.filter(s=>s.ownerId===S.session):S.stations.filter(s=>s.schoolId===curSchool&&!s.ownerId);
   const today0=today;
-  $('stList').innerHTML=sts.length?sts.map(s=>{const n=S.checkins.filter(c=>c.stationId===s.id&&c.date===today0).length;return `<div class="st-row"><div><strong>${esc(s.name)}</strong><div class="muted">${esc(GAME[s.game]?.name||s.game)} · ${s.minutes} min por turno · ${n} pasadas hoy${s.active?'':' · inactiva'}</div></div><div class="row"><button type="button" data-open="${esc(s.id)}"${s.active?'':' disabled'}>Abrir modo estación</button><button type="button" class="ghost" data-tog="${esc(s.id)}">${s.active?'Desactivar':'Activar'}</button></div></div>`}).join(''):'<p class="muted">Todavía no hay estaciones en este centro.</p>';
-  $('fSt').hidden=!sc;
+  $('stList').innerHTML=sts.length?sts.map(s=>{const n=S.checkins.filter(c=>c.stationId===s.id&&c.date===today0).length;return `<div class="st-row"><div><strong>${esc(s.name)}</strong><div class="muted">${esc(GAME[s.game]?.name||s.game)} · ${s.minutes} min por turno · ${n} pasadas hoy${s.active?'':' · inactiva'}</div></div><div class="row"><button type="button" data-open="${esc(s.id)}"${s.active?'':' disabled'}>Abrir modo estación</button><button type="button" class="ghost" data-tog="${esc(s.id)}">${s.active?'Desactivar':'Activar'}</button></div></div>`}).join(''):(home?'<p class="muted">Todavía no tienes estaciones en casa.</p>':'<p class="muted">Todavía no hay estaciones en este centro.</p>');
+  $('fSt').hidden=!home&&!sc;$('stName').placeholder=home?'Cuerda en el patio':'Cuerdas junto a la cancha';
   if(!$('stGame').options.length)$('stGame').innerHTML=CAT.filter(x=>Math.max(...x.v)>=MOD).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
-  const kids=g?(role()==='director'?[]:kidsIn(g.id)):[];
-  $('cnTitle').textContent=g?`Carnés de ${g.name}`:'Carnés';
-  $('carnets').innerHTML=role()==='director'?'<p class="muted">Los carnés los imprime el profesor del grupo.</p>':kids.length?kids.map(k=>`<div class="carnet">${avatar(k.avatar,40)}<b>${esc(k.name)}</b><small>${esc(g.name)} · ${esc(sc?.name||'')}</small>${qrSvg(carnetCode(k))}</div>`).join(''):'<p class="muted">Este grupo no tiene niños.</p>';
+  const kids=home?S.kids.filter(k=>k.active&&(me().kidIds||[]).includes(k.id)):g?(role()==='director'?[]:kidsIn(g.id)):[];
+  $('cnTitle').textContent=home?'Carnés de mis hijos':g?`Carnés de ${g.name}`:'Carnés';
+  $('carnets').innerHTML=role()==='director'?'<p class="muted">Los carnés los imprime el profesor del grupo.</p>':kids.length?kids.map(k=>`<div class="carnet">${avatar(k.avatar,40)}<b>${esc(k.name)}</b><small>${esc(groupOf(k.groupId)?.name||'')} · ${esc(school(groupOf(k.groupId)?.schoolId)?.name||'')}</small>${qrSvg(carnetCode(k))}</div>`).join(''):'<p class="muted">'+(home?'No tienes hijos vinculados todavía.':'Este grupo no tiene niños.')+'</p>';
 }
 const db2={
-  async addStation(d){if(CLOUD){const r=await ok(sb.from('stations').insert({school_id:d.schoolId,name:d.name,game:d.game,minutes:d.minutes}).select().single());d.id=r.id}else d.id=uid();d.active=true;S.stations.push(d)},
+  async addStation(d){if(CLOUD){const r=await ok(sb.from('stations').insert({school_id:d.schoolId,owner_id:d.ownerId||null,name:d.name,game:d.game,minutes:d.minutes}).select().single());d.id=r.id}else d.id=uid();d.active=true;S.stations.push(d)},
   async togStation(s){if(CLOUD)await ok(sb.from('stations').update({active:!s.active}).eq('id',s.id));s.active=!s.active},
   async checkin(st,kidId){
-    if(CLOUD){const r=await ok(sb.rpc('station_checkin',{p_station:st.id,p_kid:kidId}));if(r.ok)S.checkins.push({id:uid(),kidId,stationId:st.id,date:today,game:st.game,minutes:st.minutes});return r}
-    const k=kidOf(kidId);if(!k||!k.active)throw new Error('Carné no reconocido');const g=groupOf(k.groupId);if(!g||g.schoolId!==st.schoolId)throw new Error('Este carné es de otra escuela');
+    if(CLOUD){const r=await ok(sb.rpc('station_checkin',{p_station:st.id,p_kid:kidId}));if(r.ok)S.checkins.push({id:uid(),kidId,stationId:st.id,date:today,game:st.game,minutes:st.minutes,place:st.ownerId?'casa':'escuela'});return r}
+    const k=kidOf(kidId);if(!k||!k.active)throw new Error('Carné no reconocido');const g=groupOf(k.groupId);
+    if(st.ownerId){if(st.ownerId!==S.session||!(me().kidIds||[]).includes(kidId))throw new Error('Este carné no es de tus hijos')}else if(!g||g.schoolId!==st.schoolId)throw new Error('Este carné es de otra escuela');
     const prev=S.checkins.filter(c=>c.kidId===kidId&&c.stationId===st.id&&c.ts).map(c=>c.ts).sort().at(-1);
     if(prev&&Date.now()-prev<st.minutes*60000)return {ok:false,repeat:true,name:k.name,avatar:k.avatar,minutes:st.minutes};
-    S.checkins.push({id:uid(),kidId,stationId:st.id,date:today,game:st.game,minutes:st.minutes,ts:Date.now()});save();return {ok:true,name:k.name,avatar:k.avatar,minutes:st.minutes}},
+    S.checkins.push({id:uid(),kidId,stationId:st.id,date:today,game:st.game,minutes:st.minutes,ts:Date.now(),place:st.ownerId?'casa':'escuela'});save();return {ok:true,name:k.name,avatar:k.avatar,minutes:st.minutes}},
   async saveEval(kidId,lessonId,level){if(CLOUD)await ok(sb.from('evals').upsert({kid_id:kidId,lesson_id:lessonId,level,evaluated_at:new Date().toISOString()}));S.evals[kidId+'|'+lessonId]=level},
   async saveUnitEval(kidId,unitId,level){if(CLOUD)await ok(sb.from('unit_evals').upsert({kid_id:kidId,unit_id:unitId,level,evaluated_at:new Date().toISOString()}));S.unitEvals[kidId+'|'+unitId]=level},
   async addTest(t){if(CLOUD){const r=await ok(sb.from('fitness_tests').insert({kid_id:t.kidId,test:t.test,value:t.value,date:t.date}).select().single());t.id=r.id}else t.id=uid();S.tests.push(t)}
 };
 let kioskSt=null,kStream=null,kTimer=null,kLast={code:'',t:0};
 async function openKiosk(st){
-  kioskSt=st;$('kiosk').hidden=false;$('kName').textContent=st.name;$('kGame').textContent=`${GAME[st.game]?.name||''} · ${st.minutes} min por turno`;
+  kioskSt=st;$('kiosk').hidden=false;$('kName').textContent=(st.ownerId?'En casa · ':'')+st.name;$('kGame').textContent=`${GAME[st.game]?.name||''} · ${st.minutes} min por turno`;
   $('kResult').className='k-result';$('kResult').textContent='Esperando carné…';kCount();kKids('');
   try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('sin cámara');kStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});const v=$('kVideo');v.srcObject=kStream;await v.play();$('kCamMsg').textContent='Muestra tu carné dentro del cuadro';scanLoop()}
   catch(e){$('kCamMsg').textContent='No se pudo usar la cámara. Usa «Registrar sin cámara».'}
@@ -890,7 +895,7 @@ async function doCheckin(kidId){if(!kioskSt)return;try{const r=await db2.checkin
 function showK(cls,html){const el=$('kResult');el.className='k-result '+cls;el.innerHTML=html;clearTimeout(showK.t);showK.t=setTimeout(()=>{el.className='k-result';el.textContent='Esperando carné…'},3500)}
 function kCount(){if(!kioskSt)return;$('kCount').textContent=`${S.checkins.filter(c=>c.stationId===kioskSt.id&&c.date===today).length} pasadas hoy en esta estación`}
 function kKids(q){if(!kioskSt)return;q=q.trim().toLowerCase();const gs=S.groups.filter(g=>g.schoolId===kioskSt.schoolId).map(g=>g.id);
-  const ks=S.kids.filter(k=>k.active&&gs.includes(k.groupId)&&(!q||k.name.toLowerCase().includes(q))).slice(0,40);
+  const ks=S.kids.filter(k=>k.active&&(kioskSt.ownerId?(me().kidIds||[]).includes(k.id):gs.includes(k.groupId))&&(!q||k.name.toLowerCase().includes(q))).slice(0,40);
   $('kKids').innerHTML=ks.map(k=>`<button type="button" class="kid" data-kk="${esc(k.id)}">${avatar(k.avatar,26)}<span>${esc(k.name)}</span></button>`).join('')||'<p>Sin resultados</p>'}
 
 /* --- clases de Educación Física y programa MEP --- */
@@ -950,11 +955,11 @@ async function renderMepPanel(sid){
    (rows.length?rows.map(r=>{const hide=r.kids<5;return `<tr><td><strong>${esc(r.g)}</strong></td><td>${r.grade?r.grade+'.°':'–'}</td><td>${esc(uName(r.u))}</td><td class="n">${r.cls}</td><td class="n">${r.min}</td><td class="n">${hide?'oculto':r.ev+' de '+r.kids}</td><td class="c">${hide?'–':`<span style="background:rgba(255,201,60,${(0.15+(r.kids?r.okN/r.kids:0)*0.85).toFixed(2)})">${fmt(r.kids?r.okN/r.kids*100:0,0)} %</span>`}</td></tr>`}).join(''):'<tr><td colspan="7" class="muted">Todavía no hay clases de Educación Física registradas.</td></tr>')+'</tbody>';
 }
 /* eventos: estaciones, clases, pruebas */
-$('fSt').addEventListener('submit',ev=>{ev.preventDefault();if(!curSchool)return;const d={schoolId:curSchool,name:$('stName').value.trim(),game:$('stGame').value,minutes:Math.max(1,Math.min(60,Math.round(+$('stMin').value||10)))};if(!d.name)return;
+$('fSt').addEventListener('submit',ev=>{ev.preventDefault();const home=role()==='tutor';if(!home&&!curSchool)return;const d={schoolId:home?null:curSchool,ownerId:home?S.session:null,name:$('stName').value.trim(),game:$('stGame').value,minutes:Math.max(1,Math.min(60,Math.round(+$('stMin').value||10)))};if(!d.name)return;
   act(async()=>{await db2.addStation(d);$('stName').value=''},'Estación creada')});
 $('stList').addEventListener('click',ev=>{const o=ev.target.dataset?.open,t=ev.target.dataset?.tog;const s=S.stations.find(x=>x.id===(o||t));if(!s)return;if(o)openKiosk(s);if(t)act(()=>db2.togStation(s))});
 $('cnPrint').addEventListener('click',()=>{try{window.print()}catch(e){toast('Usa la opción Imprimir de tu navegador')}});
-$('kExit').addEventListener('click',stopKiosk);
+$('kExit').addEventListener('click',()=>{stopKiosk();save();renderAll()});
 $('kSearch').addEventListener('input',e=>kKids(e.target.value));
 $('kKids').addEventListener('click',ev=>{const b=ev.target.closest('[data-kk]');if(b)doCheckin(b.dataset.kk)});
 $('clGrade').addEventListener('change',()=>{const g=G();if(!g)return;const grade=$('clGrade').value?+$('clGrade').value:null;clCycle=1;clFx='';clUnit='';act(()=>db.saveGroup(g.id,{...g,grade}),'Grado guardado')});
@@ -1091,7 +1096,7 @@ $('dCsv').addEventListener('click',async()=>{const t=csv([['semana','centro','gr
   $('dOut').hidden=false;$('dOut').value=t;try{await navigator.clipboard.writeText(t);toast('CSV copiado')}catch(e){$('dOut').select();toast('Selecciona y copia el CSV')}});
 
 const VIEWS=['panel','registrar','estaciones','clases','semana','perfiles','centros','observar','catalogo','exportar','usuarios'];
-function route(){if($('tabs').hidden)return;const show=applyRole();let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'';if(!show[v])v=['director'].includes(role())?'panel':VIEWS.find(x=>show[x]&&x!=='panel')||VIEWS.find(x=>show[x]);
+function route(){if($('tabs').hidden)return;const show=applyRole();let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'';if(!show[v])v=role()==='director'?'panel':role()==='tutor'?'perfiles':VIEWS.find(x=>show[x]&&x!=='panel')||VIEWS.find(x=>show[x]);
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   document.querySelector('.ctx').hidden=['catalogo','centros','usuarios','panel'].includes(v)||role()==='tutor';if(v!=='estaciones')stopKiosk();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
