@@ -67,6 +67,9 @@ async def main():
             await pg.click("#rDelete"); await pg.click("#rYes"); await pg.wait_for_timeout(300)
             await pg.select_option("#uSel", "u-admin"); await pg.evaluate("location.hash='usuarios'"); await pg.wait_for_timeout(400)
             check(await pg.locator("[data-req-ok]").count() == 1, "el administrador ve la solicitud de eliminación")
+            await pg.click("#navInstall"); await pg.wait_for_timeout(300)
+            check(await pg.evaluate("document.getElementById('installGuide').open"), "botón Instalar app muestra instrucciones")
+            await pg.click("#instClose")
             check(not errs, "sin errores de JavaScript en pruebas funcionales" + (": " + errs[0] if errs else ""))
             await b.close()
     finally:
