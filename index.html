@@ -88,6 +88,9 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .lit{animation:glow 1.2s ease-out}
 @media(prefers-reduced-motion:reduce){.lit{animation:none}.toast{transition:none}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+/* AVATAR Dashboard */
+header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}header p{font-size:14px}nav a{border-radius:10px 10px 0 0}nav a:hover{background:#ffffff20}nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.homehero{background:#132b40;color:white;border-radius:24px;padding:clamp(22px,5vw,42px);margin-bottom:24px}.homehero h2{font-size:clamp(29px,5vw,44px);margin:10px 0}.homehero p{max-width:65ch;margin:8px 0;color:#d6e8ed}.homehero .eyebrow{color:#8be1ca;font-size:13px;font-weight:800;letter-spacing:.12em}.homegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.homeaction{display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);text-decoration:none;min-height:145px;box-shadow:0 3px 12px #132b4009}.homeaction:hover{border-color:#159b87}.homeaction strong{font-size:19px}.homeaction .module{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--ok)}.homeaction .arrow{margin-top:auto;color:var(--ok);font-weight:800}.homeheading{margin:24px 0 12px}.homehint{margin-top:20px;padding:16px;border-radius:14px;background:var(--panel)} 
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -97,7 +100,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
   <p>Alfabetización física de 6 a 21 años: cada niño con su avatar, sus escalones y sus minutos activos en la escuela y en la casa.</p>
   <div class="who" id="whoDemo"><label for="uSel">Entrar como</label><select id="uSel"></select><span class="demo-tag" id="demoTag">Modo demostración: datos solo en este navegador</span><button type="button" class="light" id="goCloud" hidden>Entrar con mi cuenta</button></div>
   <div class="who" id="whoCloud" hidden><span id="meName"></span><button type="button" class="light" id="logout">Salir</button></div>
-  <nav id="tabs">
+  <nav id="tabs" aria-label="Navegación principal">
+    <a href="#inicio">Inicio</a>
     <a href="#registrar">Registrar recreo</a>
     <a href="#estaciones">Estaciones QR</a>
     <a href="#clases">Clases EF</a>
@@ -136,6 +140,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
   <label for="cGroup" class="sr">Grupo</label><select id="cGroup" aria-label="Grupo"></select>
 </div>
 
+<section id="v-inicio" hidden>
+  <div class="homehero"><div class="eyebrow">AVATAR · MOVE / LEARN / EVOLVE</div><h2 id="homeTitle">Bienvenido a AVATAR</h2><p id="homeIntro"></p><p id="homeMode"></p></div>
+  <h2 class="homeheading">Tu espacio de trabajo</h2><div class="homegrid" id="homeActions"></div>
+  <div class="homehint"><strong>Cada movimiento cuenta.</strong><div class="muted">Los minutos registrados son estimaciones según la actividad y la fuente de registro. No representan una medición individual con sensores.</div></div>
+</section>
 <section id="v-registrar">
   <div class="grid">
     <form class="card" id="fReg">
@@ -673,7 +682,7 @@ function renderUsers(){
   $('uList').innerHTML=['admin','director','profesor','tutor'].map(rl=>{const xs=visible.filter(x=>x.role===rl);if(!xs.length)return '';return `<h3 style="margin:14px 0 6px">${ROLE[rl]}</h3>`+xs.map(x=>{const sc=x.role==='director'?esc(school(x.schoolId)?.name||'Sin centro'):x.role==='profesor'?(x.groupIds||[]).map(id=>esc(groupOf(id)?.name||'')).join(', ')||'Sin grupos':x.role==='tutor'?(x.kidIds||[]).map(id=>esc(kidOf(id)?.name||'')).join(', ')||'Sin niños':'Toda la app';return `<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(x.name)}</strong>${x.id===u.id?' <span class="pill mod">tú</span>':''}<div class="muted">${sc}</div></div><button type="button" class="ghost" data-eu="${esc(x.id)}">Editar</button></div>`}).join('')}).join('');
 }
 function applyRole(){const ta=document.querySelector('#tabs a[href="#estaciones"]');if(ta)ta.textContent=role()==='tutor'?'Estaciones en casa':'Estaciones QR';
-  const show={estaciones:can.stations(),clases:can.classes(),panel:can.panel(),registrar:can.register(),semana:can.week(),perfiles:role()!=='director',centros:can.centros(),observar:can.observe(),catalogo:true,exportar:can.exportar(),usuarios:can.users()};
+  const show={inicio:true,estaciones:can.stations(),clases:can.classes(),panel:can.panel(),registrar:can.register(),semana:can.week(),perfiles:role()!=='director',centros:can.centros(),observar:can.observe(),catalogo:true,exportar:can.exportar(),usuarios:can.users()};
   document.querySelectorAll('#tabs a').forEach(a=>a.hidden=!show[a.getAttribute('href').slice(1)]);
   return show;
 }
@@ -1095,12 +1104,32 @@ $('dSchool').addEventListener('change',renderPanel);$('dWeeks').addEventListener
 $('dCsv').addEventListener('click',async()=>{const t=csv([['semana','centro','grupo','ninos','min_activos_por_nino_dia','dias_con_registro','recreos','participacion'],...panelRows.filter(r=>r.kids>=5).map(r=>[r.ws,school(r.school)?.name||'',r.name,r.kids,r.act.toFixed(1),r.days,r.rec,r.part==null?'':(r.part*100).toFixed(0)])]);
   $('dOut').hidden=false;$('dOut').value=t;try{await navigator.clipboard.writeText(t);toast('CSV copiado')}catch(e){$('dOut').select();toast('Selecciona y copia el CSV')}});
 
-const VIEWS=['panel','registrar','estaciones','clases','semana','perfiles','centros','observar','catalogo','exportar','usuarios'];
-function route(){if($('tabs').hidden)return;const show=applyRole();let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'';if(!show[v])v=role()==='director'?'panel':role()==='tutor'?'perfiles':VIEWS.find(x=>show[x]&&x!=='panel')||VIEWS.find(x=>show[x]);
+const VIEWS=['inicio','panel','registrar','estaciones','clases','semana','perfiles','centros','observar','catalogo','exportar','usuarios'];
+function renderHome(show){
+ const rl=role();
+ $('homeTitle').textContent='Tu espacio · '+(ROLE[rl]||'AVATAR');
+ $('homeIntro').textContent=({admin:'Gestiona los centros educativos, los accesos y el seguimiento del programa.',director:'Consulta la actividad registrada y organiza la gestión de tu centro educativo.',profesor:'Registra el movimiento, prepara tus clases y acompaña el progreso de tus estudiantes.',tutor:'Acompaña el desarrollo físico y la actividad de tus hijos desde casa.'})[rl]||'';
+ $('homeMode').textContent=CLOUD?'Cuenta conectada · acceso según tu rol':'Demostración · datos locales de este navegador';
+ const items={
+ registrar:['MOVE','Registrar recreo','Registra juegos, asistencia y minutos de actividad.'],
+ estaciones:['MOVE',rl==='tutor'?'Estaciones en casa':'Estaciones QR','Accede al registro de actividades por estación.'],
+ clases:['LEARN','Educación Física','Consulta unidades, fichas y evaluaciones.'],
+ perfiles:['EVOLVE','Trayectoria y perfiles','Consulta el desarrollo y las capacidades físicas.'],
+ semana:['MOVE','Semana y mapa','Explora el sendero y los registros semanales.'],
+ panel:['INTELLIGENCE','Indicadores','Consulta la actividad y los resultados registrados.'],
+ centros:['ADMIN','Escuelas y grupos','Gestiona la organización educativa.'],
+ usuarios:['ADMIN','Usuarios','Gestiona los accesos disponibles.'],
+ observar:['INTELLIGENCE','Observación SOPLAY','Registra observaciones de las áreas de juego.'],
+ catalogo:['MOVE','Catálogo','Consulta las actividades y sus referencias de esfuerzo.'],
+ exportar:['INTELLIGENCE','Exportar datos','Accede a los registros exportables disponibles.']};
+ const order=({admin:['panel','centros','usuarios','registrar','clases'],director:['panel','centros','usuarios','semana'],profesor:['registrar','clases','estaciones','perfiles','semana'],tutor:['perfiles','estaciones','catalogo']})[rl]||[];
+ $('homeActions').innerHTML=[...new Set([...order,...Object.keys(items)])].filter(k=>show[k]).map(k=>{const [m,t,d]=items[k];return '<a class="homeaction" href="#'+k+'"><span class="module">'+m+'</span><strong>'+t+'</strong><span class="muted">'+d+'</span><span class="arrow">Abrir →</span></a>'}).join('');
+}
+function route(){if($('tabs').hidden)return;const show=applyRole();let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'';if(!show[v])v='inicio';
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  document.querySelector('.ctx').hidden=['catalogo','centros','usuarios','panel'].includes(v)||role()==='tutor';if(v!=='estaciones')stopKiosk();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
-  if(v==='semana'){lastLit=-1;renderWeek()}if(v==='panel')renderPanel();if(v==='clases')renderClases();if(v==='estaciones')renderStations()}
+  document.querySelector('.ctx').hidden=['inicio','catalogo','centros','usuarios','panel'].includes(v)||role()==='tutor';if(v!=='estaciones')stopKiosk();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+  if(v==='inicio')renderHome(show);if(v==='semana'){lastLit=-1;renderWeek()}if(v==='panel')renderPanel();if(v==='clases')renderClases();if(v==='estaciones')renderStations()}
 window.addEventListener('hashchange',route);
 const mapObs=new ResizeObserver(()=>{if(!$('v-semana').hidden&&G()){const l=lastLit;lastLit=-1;drawMap(Math.max(0,l),G())}if(!$('v-panel').hidden&&lastSeries.length)drawTrend(lastSeries)});mapObs.observe($('map'));mapObs.observe($('dChart'));
 renderCat();
