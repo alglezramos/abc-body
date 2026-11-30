@@ -6,6 +6,8 @@
 <title>Cazadora de METs</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: cálido y escolar, pero serio en los números para el docente.
@@ -66,6 +68,22 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}.kpi{background:var(--panel);border-radius:16px;padding:16px}.kpi b{display:block;font-family:"Baloo 2",Nunito,system-ui,sans-serif;font-size:clamp(30px,5vw,40px);line-height:1.05}
 .heat td.c{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.heat td.c span{display:inline-block;min-width:3.2em;padding:2px 6px;border-radius:8px}
 .invite{background:var(--bg);border:2px solid var(--sun);border-radius:14px;padding:14px;margin-bottom:16px}
+.carnets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.carnet{background:#fff;color:#151a3d;border:1.5px solid #cfd4ea;border-radius:14px;padding:10px;text-align:center;break-inside:avoid}.carnet svg.qr{width:100%;height:auto;max-width:130px}.carnet b{display:block;font-size:15px}.carnet small{color:#5a6188}
+.st-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.units{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.unit{border:1.5px solid var(--line);border-radius:14px;padding:12px;background:var(--bg)}.unit[aria-current=true]{border-color:var(--brand)}
+.fx{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0;cursor:pointer}.fx[aria-current=true]{background:var(--bg)}
+.fxsec{border-left:4px solid var(--sun);padding:4px 0 4px 12px;margin:14px 0}.fxsec h4{margin:0 0 4px;font-size:15px}
+.lv{display:flex;gap:4px;flex-wrap:wrap}.lv button{min-height:36px;padding:4px 8px;font-size:13px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}.lv button[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.evrow{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;flex-wrap:wrap}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.step{border-radius:12px;padding:8px;background:var(--bg);border:1.5px solid var(--line);font-size:13px}.step.done{background:var(--sun);color:#3a2a00;border-color:#e0a400}.step.cur{border-color:var(--brand);border-width:2px}.step b{display:block;font-size:15px}
+.cap{display:grid;grid-template-columns:minmax(0,10em) 1fr 3.5em;gap:8px;align-items:center;margin:5px 0;font-size:14px}
+#kiosk{position:fixed;inset:0;z-index:50;background:#151a3d;color:#fff;display:flex;flex-direction:column;padding:16px;gap:16px;overflow:auto}
+.k-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.k-main{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));flex:1}
+.k-cam{position:relative;background:#000;border-radius:18px;overflow:hidden;min-height:260px}.k-cam video{width:100%;height:100%;object-fit:cover;display:block}.k-frame{position:absolute;inset:18% 22%;border:4px solid var(--sun);border-radius:18px}.k-msg{position:absolute;left:0;right:0;bottom:8px;text-align:center;margin:0;font-weight:700}
+.k-result{min-height:180px;border-radius:18px;background:#22296a;display:flex;align-items:center;justify-content:center;gap:14px;padding:16px;font-size:22px;font-weight:800;text-align:center}.k-result.ok{background:#1f7a4d}.k-result.rep{background:#a4530b}
+.k-count{margin:10px 0;color:#c9cff8}#kiosk details{background:#22296a;border-radius:14px;padding:10px}#kiosk summary{cursor:pointer;font-weight:700;min-height:40px}#kiosk input{margin:8px 0}
+@media print{body *{visibility:hidden}#carnets,#carnets *{visibility:visible}#carnets{position:absolute;inset:0;grid-template-columns:repeat(3,1fr)}}
 @keyframes glow{from{opacity:.35}to{opacity:1}}
 .lit{animation:glow 1.2s ease-out}
 @media(prefers-reduced-motion:reduce){.lit{animation:none}.toast{transition:none}}
@@ -81,6 +99,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
   <div class="who" id="whoCloud" hidden><span id="meName"></span><button type="button" class="light" id="logout">Salir</button></div>
   <nav id="tabs">
     <a href="#registrar">Registrar recreo</a>
+    <a href="#estaciones">Estaciones QR</a>
+    <a href="#clases">Clases EF</a>
     <a href="#panel">Panel</a>
     <a href="#semana">Semana y mapa</a>
     <a href="#perfiles">Perfiles</a>
@@ -139,6 +159,47 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
   </div>
 </section>
 
+<section id="v-estaciones" hidden>
+  <div class="grid">
+    <div class="card">
+      <h2 id="stTitle">Estaciones</h2>
+      <p class="muted">Cada estación es un juego en un punto del patio con un celular o tablet en modo estación. El niño muestra su carné y queda registrado, sin sonido.</p>
+      <div id="stList"></div>
+      <form id="fSt" class="row" style="align-items:flex-end;margin-top:12px">
+        <div style="flex:2 1 160px"><label for="stName">Nombre de la estación</label><input id="stName" required placeholder="Cuerdas junto a la cancha"></div>
+        <div style="flex:2 1 160px"><label for="stGame">Juego</label><select id="stGame"></select></div>
+        <div style="flex:1 1 90px"><label for="stMin">Minutos por turno</label><input id="stMin" type="number" min="1" max="60" value="10" inputmode="numeric"></div>
+        <button type="submit">Agregar estación</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2 id="cnTitle">Carnés del grupo</h2>
+      <p class="muted">Imprime, recorta y plastifica. El código solo identifica al niño dentro de la app: no lleva nombre completo ni datos personales.</p>
+      <div class="row"><button type="button" id="cnPrint">Imprimir carnés</button></div>
+      <div class="carnets" id="carnets"></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-clases" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px;align-items:flex-end">
+    <h2 style="margin:0" id="clTitle">Clases de Educación Física</h2>
+    <div class="row"><label for="clGrade" style="margin:0">Grado del grupo</label><select id="clGrade" style="width:auto"><option value="">Sin definir</option></select></div>
+  </div>
+  <div class="card"><h3 id="muTitle">Programa del MEP</h3><div class="units" id="muList"></div>
+    <p class="note" id="muNote"></p></div>
+  <div class="grid" style="margin-top:20px">
+    <div class="card">
+      <div class="row seg" id="cyTabs"></div>
+      <div id="fxList"></div>
+    </div>
+    <div class="card" id="fxCard">
+      <p class="muted" id="fxEmpty">Elige una ficha para ver su teoría, práctica y evaluación.</p>
+      <div id="fxBody" hidden></div>
+    </div>
+  </div>
+</section>
+
 <section id="v-panel" hidden>
   <div class="row" style="justify-content:space-between;margin-bottom:12px">
     <h2 style="margin:0" id="dTitle">Panel</h2>
@@ -151,6 +212,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
     <div class="row" style="margin-top:12px"><button type="button" class="ghost" id="dCsv">Copiar CSV del panel</button></div>
     <textarea id="dOut" readonly hidden style="margin-top:12px;min-height:160px;font-size:13px"></textarea>
   </div>
+  <div class="card" style="margin-top:20px"><h3>Ejecución del programa de Educación Física del MEP</h3><div class="scroll"><table id="dMep" class="heat"></table></div>
+    <p class="note">Por unidad: clases registradas, minutos de clase y porcentaje de estudiantes evaluados como competentes o consolidados en la evaluación de la unidad.</p></div>
 </section>
 
 <section id="v-semana" hidden>
@@ -201,8 +264,21 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
         <div class="big" id="pAvg">0</div>
         <div class="bar" style="margin:8px 0 4px"><i id="pBar"></i></div>
         <table><tbody id="pStats"></tbody></table>
-        <h3 style="margin-top:18px">Últimos recreos</h3>
-        <div class="scroll"><table class="stack" id="pHist"><thead><tr><th>Fecha</th><th>Juego</th><th class="n">Min</th><th class="n">METy</th></tr></thead><tbody></tbody></table></div>
+        <h3 style="margin-top:18px">Escalones de desarrollo</h3>
+        <div id="pSteps"></div>
+        <h3 style="margin-top:18px">Capacidades</h3>
+        <div id="pCaps"></div>
+        <h3 style="margin-top:18px">Pruebas físicas</h3>
+        <div id="pTests"></div>
+        <form id="fTest" class="row" style="align-items:flex-end;margin-top:8px">
+          <div style="flex:2 1 150px"><label for="tTest">Prueba</label><select id="tTest"></select></div>
+          <div style="flex:1 1 90px"><label for="tVal">Resultado</label><input id="tVal" type="number" step="0.01" min="0" inputmode="decimal" required></div>
+          <button type="submit">Guardar</button>
+        </form>
+        <h3 style="margin-top:18px">Programa MEP</h3>
+        <div id="pUnits"></div>
+        <h3 style="margin-top:18px">Últimos recreos, clases y estaciones</h3>
+        <div class="scroll"><table class="stack" id="pHist"><thead><tr><th>Fecha</th><th>Actividad</th><th class="n">Min</th><th class="n">METy</th></tr></thead><tbody></tbody></table></div>
         <details style="margin-top:16px"><summary style="font-weight:700;cursor:pointer;min-height:44px" id="eSum">Editar perfil</summary>
           <form id="fEdit">
             <label for="eName">Nombre o código</label><input id="eName" required>
@@ -319,6 +395,14 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
   </div>
 </section>
 </main>
+<div id="kiosk" hidden>
+  <div class="k-top"><div><div class="muted" style="color:#c9cff8">Modo estación</div><h2 id="kName" style="margin:0;color:#fff"></h2><div id="kGame" style="color:#dfe3ff"></div></div><button type="button" class="light" id="kExit">Salir</button></div>
+  <div class="k-main">
+    <div class="k-cam"><video id="kVideo" playsinline muted></video><canvas id="kCanvas" hidden></canvas><div class="k-frame"></div><p id="kCamMsg" class="k-msg">Muestra tu carné a la cámara</p></div>
+    <div class="k-side"><div id="kResult" class="k-result"></div><div class="k-count" id="kCount"></div>
+      <details><summary>Registrar sin cámara</summary><input id="kSearch" placeholder="Buscar nombre"><div class="kids" id="kKids"></div></details></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 {
@@ -348,6 +432,7 @@ const CAT=[
 const GAME=Object.fromEntries(CAT.map(g=>[g.id,g]));
 const BANDS=['6–9','10–12','13–15','16–17'];
 const band=age=>age<=9?0:age<=12?1:age<=15?2:3;
+const isAdultAge=age=>age>=18;
 const AV=[
  ['Tucán','#1d1d24','tucan'],['Rana','#3fbf5f','rana'],['Perezoso','#a07a55','perezoso'],['Jaguar','#f2b33d','jaguar'],
  ['Mono','#7a4b2e','mono'],['Colibrí','#22a39f','colibri'],['Tortuga','#5d9b4a','tortuga'],['Guacamaya','#e0433a','lapa'],
@@ -391,7 +476,7 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 const KEY='cazadora-mets-v3',OLD='cazadora-mets-v2';
 function seed(){
   const sc={id:'esc-ejemplo',name:'Los Ángeles (ejemplo)',kind:'Escuela',canton:'Santa Ana',sample:true};
-  const g={id:'ejemplo',name:'4.º A',schoolId:sc.id,mascot:3};
+  const g={id:'ejemplo',name:'4.º A',schoolId:sc.id,mascot:3,grade:4};
   const names='Valeria,Mateo,Sofía,Santiago,Camila,Sebastián,Isabella,Thiago,Mariana,Emiliano,Lucía,Gabriel,Daniela,Joaquín,Ximena,Andrés,Abril,Diego,Renata,Tomás,Valentina,Samuel,Emma,Josué'.split(',');
   const kids=names.map((n,i)=>({id:'k'+i,name:n,age:i%3?9:10,avatar:i%AV.length,groupId:g.id,consent:true,active:true}));
   const byName=n=>kids.find(k=>k.name===n).id;
@@ -399,7 +484,14 @@ function seed(){
   const entries=[];
   plan.forEach(([game,min,ab],i)=>{const date=addDays(m,i);if(date<=today)entries.push({id:uid(),groupId:g.id,date,game,min,absent:ab.map(byName)})});
   const users=[{id:'u-admin',name:'Administrador',role:'admin',email:''},{id:'u-dir',name:'Directora Laura (ejemplo)',role:'director',schoolId:sc.id},{id:'u-prof',name:'Profesor Carlos (ejemplo)',role:'profesor',groupIds:[g.id]},{id:'u-tutor',name:'María, mamá de Valeria (ejemplo)',role:'tutor',kidIds:['k0']}];
-  return {v:3,users,session:'u-admin',schools:[sc],groups:[g],kids,entries,rest:[],obs:entries.slice(0,2).map((e,i)=>({id:uid(),groupId:g.id,date:e.date,zone:'Cancha',sed:i?9:2,walk:i?7:4,vig:i?6:16}))};
+  const stations=[{id:'st1',schoolId:sc.id,name:'Cuerdas junto a la cancha',game:'cuerda',minutes:10,active:true},{id:'st2',schoolId:sc.id,name:'Cancha de fútbol',game:'mejenga',minutes:15,active:true},{id:'st3',schoolId:sc.id,name:'Rayuelas del pasillo',game:'rayuela',minutes:10,active:true}];
+  const checkins=[];kids.slice(0,14).forEach((k,i)=>{const d=addDays(m,i%5);if(d<=today)checkins.push({id:uid(),kidId:k.id,stationId:stations[i%3].id,date:d,game:stations[i%3].game,minutes:stations[i%3].minutes})});
+  const lessons=['K9-W01','K9-W02','K9-W03'];
+  lessons.forEach((l,i)=>{const date=addDays(m,-7*(3-i));entries.push({id:uid(),groupId:g.id,date,game:['obstaculos','relevos','quedo'][i],min:40,absent:[],kind:'clase',unitId:'g4t1',lessonId:l})});
+  const evals={},LV=['desarrollo','competente','competente','consolidada','inicial','competente'];kids.forEach((k,i)=>lessons.forEach((l,j)=>{evals[k.id+'|'+l]=LV[(i+j)%LV.length]}));
+  const unitEvals={};kids.slice(0,10).forEach((k,i)=>unitEvals[k.id+'|g4t1']=i%4?'competente':'desarrollo');
+  const tests=[{id:uid(),kidId:'k0',test:'salto',value:118,date:addDays(m,-60)},{id:uid(),kidId:'k0',test:'salto',value:126,date:addDays(m,-4)},{id:uid(),kidId:'k0',test:'equilibrio',value:14,date:addDays(m,-60)},{id:uid(),kidId:'k0',test:'equilibrio',value:21,date:addDays(m,-4)},{id:uid(),kidId:'k0',test:'velocidad',value:5.9,date:addDays(m,-60)},{id:uid(),kidId:'k0',test:'velocidad',value:5.6,date:addDays(m,-4)}];
+  return {v:3,users,session:'u-admin',schools:[sc],groups:[g],kids,entries,rest:[],stations,checkins,evals,unitEvals,tests,obs:entries.slice(0,2).map((e,i)=>({id:uid(),groupId:g.id,date:e.date,zone:'Cancha',sed:i?9:2,walk:i?7:4,vig:i?6:16}))};
 }
 function migrate(o){
   const sc={id:uid(),name:'Mi escuela',kind:'Escuela',canton:''},out={v:3,users:[{id:'u-admin',name:'Administrador',role:'admin'}],session:'u-admin',schools:[sc],groups:[],kids:[],entries:[],rest:[],obs:[]};
@@ -411,10 +503,11 @@ function migrate(o){
   (o.obs||[]).forEach(b=>out.obs.push({...b,groupId:b.group}));
   return out;
 }
-function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);const o=localStorage.getItem(OLD);if(o)return migrate(JSON.parse(o))}catch(e){}return seed()}
+function fill(o){o.stations=o.stations||[];o.checkins=o.checkins||[];o.evals=o.evals||{};o.unitEvals=o.unitEvals||{};o.tests=o.tests||[];o.entries.forEach(e=>e.kind=e.kind||'recreo');return o}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return fill(JSON.parse(r));const o=localStorage.getItem(OLD);if(o)return fill(migrate(JSON.parse(o)))}catch(e){}return fill(seed())}
 let CLOUD=false,sb=null;
 function save(){if(CLOUD)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-let S={v:3,users:[],session:'',schools:[],groups:[],kids:[],entries:[],rest:[],obs:[]};
+let S={v:3,users:[],session:'',schools:[],groups:[],kids:[],entries:[],rest:[],obs:[],stations:[],checkins:[],evals:{},unitEvals:{},tests:[]};
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),1800)};
 const school=id=>S.schools.find(s=>s.id===id);
 const groupOf=id=>S.groups.find(g=>g.id===id);
@@ -427,7 +520,7 @@ const role=()=>me()?.role||'admin';
 function scopeGroups(){const u=me();if(!u)return [];if(u.role==='admin')return S.groups;if(u.role==='director')return S.groups.filter(g=>g.schoolId===u.schoolId);if(u.role==='profesor')return S.groups.filter(g=>(u.groupIds||[]).includes(g.id));return S.groups.filter(g=>S.kids.some(k=>k.groupId===g.id&&(u.kidIds||[]).includes(k.id)))}
 function scopeSchools(){const u=me();if(u?.role==='admin')return S.schools;if(u?.role==='director')return S.schools.filter(s=>s.id===u.schoolId);const ids=new Set(scopeGroups().map(g=>g.schoolId));return S.schools.filter(s=>ids.has(s.id))}
 function scopeKids(gid){const u=me(),ks=kidsIn(gid);if(u?.role==='tutor')return ks.filter(k=>(u.kidIds||[]).includes(k.id));if(u?.role==='director')return [];return ks}
-const can={panel:()=>['admin','director','profesor'].includes(role()),register:()=>['admin','profesor'].includes(role()),week:()=>role()!=='tutor',editKids:()=>['admin','profesor'].includes(role()),centros:()=>['admin','director'].includes(role()),users:()=>['admin','director'].includes(role()),exportar:()=>role()!=='tutor',observe:()=>['admin','profesor'].includes(role())};
+const can={stations:()=>['admin','director','profesor'].includes(role()),classes:()=>['admin','profesor'].includes(role()),panel:()=>['admin','director','profesor'].includes(role()),register:()=>['admin','profesor'].includes(role()),week:()=>role()!=='tutor',editKids:()=>['admin','profesor'].includes(role()),centros:()=>['admin','director'].includes(role()),users:()=>['admin','director'].includes(role()),exportar:()=>role()!=='tutor',observe:()=>['admin','profesor'].includes(role())};
 let curSchool='',curGroup='',curKid='';
 const G=()=>groupOf(curGroup);
 
@@ -441,6 +534,7 @@ function week(gid,start){
     indicated.add(e.date);const di=days.indexOf(e.date);
     kids.forEach(k=>{const c=kidEntry(k,e);if(!c)return;const p=per[k.id];p.n++;p.act+=c.active;p.mh+=c.metyh;p.days[di]+=c.active});
   });
+  S.checkins.filter(c=>c.date>=days[0]&&c.date<=days[6]&&per[c.kidId]).forEach(c=>{const k=kidOf(c.kidId),gm=GAME[c.game];if(!k||!gm)return;const mety=gm.v[band(k.age)],act=mety>=MOD?c.minutes:0,p=per[k.id];p.act+=act;p.mh+=mety*c.minutes/60;p.days[days.indexOf(c.date)]+=act;p.st=(p.st||0)+1;indicated.add(c.date)});
   S.rest.filter(r=>r.groupId===gid&&days.includes(r.date)).forEach(r=>indicated.add(r.date));
   const n=kids.length||1,vals=Object.values(per),tot=vals.reduce((a,p)=>a+p.act,0),mh=vals.reduce((a,p)=>a+p.mh,0);
   const dayAct=days.map((_,i)=>vals.reduce((a,p)=>a+p.days[i],0)/n);
@@ -464,7 +558,7 @@ function renderReg(){
   $('rCount').textContent=kids.length?`Jugaron ${kids.length-absent.filter(a=>kids.some(k=>k.id===a)).length} de ${kids.length}`:'';
   const gm=GAME[$('rGame').value];
   if(gm){const bs=[...new Set(kids.map(k=>band(k.age)))].sort();$('rGameInfo').innerHTML=(bs.length?bs:[0]).map(b=>{const m=gm.v[b],[l,c]=level(m);return `${fmt(m)} METy (${BANDS[b]}) <span class="pill ${c}">${l}</span>`}).join(' · ')+` · equivale a ${esc(gm.off)}`}
-  const rec=g?S.entries.filter(e=>e.groupId===g.id).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8):[];
+  const rec=g?S.entries.filter(e=>e.groupId===g.id&&e.kind!=='clase').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8):[];
   $('tRecent').tBodies[0].innerHTML=rec.length?rec.map(e=>`<tr><td>${esc(nice(e.date))}</td><td>${esc(GAME[e.game]?.name||e.game)}</td><td class="n">${e.min}</td><td class="n">${kids.filter(k=>!e.absent.includes(k.id)).length}</td><td><button type="button" class="ghost" data-del="${esc(e.id)}" aria-label="Borrar registro">Borrar</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">Aún no hay recreos registrados.</td></tr>';
 }
 let wStart=monday(today),lastLit=-1;
@@ -525,9 +619,11 @@ function renderProfiles(){
   const w=week(k.groupId,wStart),p=w.per[k.id]||{n:0,act:0,mh:0};
   $('pAvg').textContent=fmt(p.act/7,0);
   $('pBar').style.width=Math.min(100,p.act/7/GOAL*100)+'%';
-  $('pStats').innerHTML=[['Recreos jugados esta semana',p.n],['Minutos activos esta semana',fmt(p.act,0)],['METy-h esta semana',fmt(p.mh)],['Banda de edad (compendio)',BANDS[band(k.age)]],['Consentimiento del encargado',k.consent?'<span class="good">Sí</span>':'<span class="flag">Pendiente</span>'],['Encargados',esc(S.users.filter(u=>u.role==='tutor'&&(u.kidIds||[]).includes(k.id)).map(u=>u.name).join(', ')||'Sin vincular')]].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
-  const hist=S.entries.filter(e=>e.groupId===k.groupId&&!e.absent.includes(k.id)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
-  $('pHist').tBodies[0].innerHTML=hist.length?hist.map(e=>{const c=kidEntry(k,e);return `<tr><td>${esc(nice(e.date))}</td><td>${esc(GAME[e.game]?.name||'')}</td><td class="n">${e.min}</td><td class="n">${c?fmt(c.mety):'–'}</td></tr>`}).join(''):'<tr><td colspan="4" class="muted">Sin recreos todavía.</td></tr>';
+  $('pStats').innerHTML=[['Recreos y clases esta semana',p.n],['Pasadas por estaciones esta semana',p.st||0],['Minutos activos esta semana',fmt(p.act,0)],['METy-h esta semana',fmt(p.mh)],['Banda de edad (compendio)',BANDS[band(k.age)]],['Consentimiento del encargado',k.consent?'<span class="good">Sí</span>':'<span class="flag">Pendiente</span>'],['Encargados',esc(S.users.filter(u=>u.role==='tutor'&&(u.kidIds||[]).includes(k.id)).map(u=>u.name).join(', ')||'Sin vincular')]].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
+  const hist=[...S.entries.filter(e=>e.groupId===k.groupId&&!e.absent.includes(k.id)).map(e=>({date:e.date,label:(GAME[e.game]?.name||'')+(e.kind==='clase'?' · clase EF':' · recreo'),min:e.min,game:e.game})),
+    ...S.checkins.filter(c=>c.kidId===k.id).map(c=>({date:c.date,label:(GAME[c.game]?.name||'')+' · estación',min:c.minutes,game:c.game}))].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
+  $('pHist').tBodies[0].innerHTML=hist.length?hist.map(e=>`<tr><td>${esc(nice(e.date))}</td><td>${esc(e.label)}</td><td class="n">${e.min}</td><td class="n">${GAME[e.game]?fmt(GAME[e.game].v[band(k.age)]):'–'}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">Sin actividad todavía.</td></tr>';
+  renderGrowth(k);
   $('eName').value=k.name;$('eAge').value=k.age;$('eConsent').checked=!!k.consent;
   $('eStaff').hidden=!can.editKids();$('eSum').textContent=can.editKids()?'Editar perfil':'Consentimiento';$('eName').disabled=$('eAge').disabled=!can.editKids();$('eOff').hidden=!can.editKids();
   $('eGroup').innerHTML=scopeGroups().map(x=>`<option value="${esc(x.id)}">${esc(school(x.schoolId)?.name||'')} · ${esc(x.name)}</option>`).join('');$('eGroup').value=k.groupId;
@@ -574,17 +670,17 @@ function renderUsers(){
   $('uList').innerHTML=['admin','director','profesor','tutor'].map(rl=>{const xs=visible.filter(x=>x.role===rl);if(!xs.length)return '';return `<h3 style="margin:14px 0 6px">${ROLE[rl]}</h3>`+xs.map(x=>{const sc=x.role==='director'?esc(school(x.schoolId)?.name||'Sin centro'):x.role==='profesor'?(x.groupIds||[]).map(id=>esc(groupOf(id)?.name||'')).join(', ')||'Sin grupos':x.role==='tutor'?(x.kidIds||[]).map(id=>esc(kidOf(id)?.name||'')).join(', ')||'Sin niños':'Toda la app';return `<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(x.name)}</strong>${x.id===u.id?' <span class="pill mod">tú</span>':''}<div class="muted">${sc}</div></div><button type="button" class="ghost" data-eu="${esc(x.id)}">Editar</button></div>`}).join('')}).join('');
 }
 function applyRole(){
-  const show={panel:can.panel(),registrar:can.register(),semana:can.week(),perfiles:role()!=='director',centros:can.centros(),observar:can.observe(),catalogo:true,exportar:can.exportar(),usuarios:can.users()};
+  const show={estaciones:can.stations(),clases:can.classes(),panel:can.panel(),registrar:can.register(),semana:can.week(),perfiles:role()!=='director',centros:can.centros(),observar:can.observe(),catalogo:true,exportar:can.exportar(),usuarios:can.users()};
   document.querySelectorAll('#tabs a').forEach(a=>a.hidden=!show[a.getAttribute('href').slice(1)]);
   return show;
 }
-function renderAll(){$('regNote').textContent=CLOUD?'Guardado en la nube: el director y los encargados lo ven al instante según su rol.':'Modo demostración: los datos se guardan solo en este navegador.';renderUsers();applyRole();renderCtx();renderReg();renderQuick();renderWeek();renderProfiles();renderCentros();renderObs()}
+function renderAll(){if(typeof renderStations==='function'){renderStations();renderClases()}$('regNote').textContent=CLOUD?'Guardado en la nube: el director y los encargados lo ven al instante según su rol.':'Modo demostración: los datos se guardan solo en este navegador.';renderUsers();applyRole();renderCtx();renderReg();renderQuick();renderWeek();renderProfiles();renderCentros();renderObs()}
 
 /* --- registro rápido --- */
 let lastSaved=null;
 function renderQuick(){
   const g=G(),q=$('quick');if(!g||!can.register()){q.innerHTML='';$('rTop').innerHTML='';return}
-  const mine=S.entries.filter(e=>e.groupId===g.id).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
+  const mine=S.entries.filter(e=>e.groupId===g.id&&e.kind!=='clase').sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
   const last=mine[0],cnt={};mine.slice(0,40).forEach(e=>cnt[e.game]=(cnt[e.game]||0)+1);
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
   ['mejenga','congelados','cuerda'].forEach(x=>{if(top.length<3&&!top.includes(x))top.push(x)});
@@ -598,11 +694,11 @@ function renderQuick(){
 /* --- capa de datos: demostración (navegador) o nube (Supabase) --- */
 const ok=async p=>{const {data,error}=await p;if(error)throw error;return data};
 async function act(fn,msg){try{await fn();save();renderAll();if(msg)toast(msg)}catch(e){toast('No se pudo guardar: '+(e.message||e))}}
-const mapEntry=r=>({id:r.id,groupId:r.group_id,date:r.date,game:r.game,min:r.minutes,absent:r.absent||[]});
+const mapEntry=r=>({id:r.id,groupId:r.group_id,date:r.date,game:r.game,min:r.minutes,absent:r.absent||[],kind:r.kind||'recreo',unitId:r.unit_id||null,lessonId:r.lesson_id||null});
 const mapKid=r=>({id:r.id,name:r.name,age:r.age,avatar:r.avatar,groupId:r.group_id,consent:r.consent,active:r.active});
 const db={
-  async addEntry(e){if(CLOUD){const r=await ok(sb.from('recesses').insert({group_id:e.groupId,date:e.date,game:e.game,minutes:e.min,absent:e.absent}).select().single());await ok(sb.from('rest_days').delete().match({group_id:e.groupId,date:e.date}));e=mapEntry(r)}else e.id=uid();
-    S.entries.push(e);S.rest=S.rest.filter(r=>!(r.groupId===e.groupId&&r.date===e.date));return e},
+  async addEntry(e){if(CLOUD){const r=await ok(sb.from('recesses').insert({group_id:e.groupId,date:e.date,game:e.game,minutes:e.min,absent:e.absent,kind:e.kind||'recreo',unit_id:e.unitId||null,lesson_id:e.lessonId||null}).select().single());await ok(sb.from('rest_days').delete().match({group_id:e.groupId,date:e.date}));e=mapEntry(r)}else e.id=uid();
+    e.kind=e.kind||'recreo';S.entries.push(e);S.rest=S.rest.filter(r=>!(r.groupId===e.groupId&&r.date===e.date));return e},
   async delEntry(id){if(CLOUD)await ok(sb.from('recesses').delete().eq('id',id));S.entries=S.entries.filter(e=>e.id!==id)},
   async addRest(gid,date){if(S.rest.some(r=>r.groupId===gid&&r.date===date))return;if(CLOUD)await ok(sb.from('rest_days').insert({group_id:gid,date}));S.rest.push({groupId:gid,date})},
   async addKid(k){if(CLOUD){k=mapKid(await ok(sb.from('kids').insert({group_id:k.groupId,name:k.name,age:k.age,avatar:k.avatar}).select().single()))}else k.id=uid();S.kids.push(k);return k},
@@ -613,7 +709,7 @@ const db={
     Object.assign(k,d)},
   async saveSchool(id,d){if(CLOUD){const r=id?await ok(sb.from('schools').update(d).eq('id',id).select().single()):await ok(sb.from('schools').insert(d).select().single());d={...d,id:r.id}}else d.id=id||uid();
     const x=school(d.id);if(x)Object.assign(x,d);else S.schools.push(d);return d.id},
-  async saveGroup(id,d){if(CLOUD){const row={name:d.name,school_id:d.schoolId,mascot:d.mascot};const r=id?await ok(sb.from('groups').update(row).eq('id',id).select().single()):await ok(sb.from('groups').insert(row).select().single());d={...d,id:r.id}}else d.id=id||uid();
+  async saveGroup(id,d){if(CLOUD){const row={name:d.name,school_id:d.schoolId,mascot:d.mascot};if('grade' in d)row.grade=d.grade;const r=id?await ok(sb.from('groups').update(row).eq('id',id).select().single()):await ok(sb.from('groups').insert(row).select().single());d={...d,id:r.id}}else d.id=id||uid();
     const x=groupOf(d.id);if(x)Object.assign(x,d);else S.groups.push(d);return d.id},
   async addObs(o){if(CLOUD){const r=await ok(sb.from('observations').insert({group_id:o.groupId,date:o.date,zone:o.zone,sed:o.sed,walk:o.walk,vig:o.vig}).select().single());o.id=r.id}else o.id=uid();S.obs.push(o)}
 };
@@ -622,18 +718,23 @@ async function loadCloud(user){
   if(!prof)return false;
   const since=addDays(monday(today),-7*26);
   const isStaff=['admin','director'].includes(prof.role);
-  const [sc,gr,kd,rc,rd,ob,pf,tg,tk,inv]=await Promise.all([
+  const [sc,gr,kd,rc,rd,ob,pf,tg,tk,stn,chk,evs,uev,fts,inv]=await Promise.all([
     ok(sb.from('schools').select('*').order('name')),ok(sb.from('groups').select('*').order('name')),ok(sb.from('kids').select('*').order('name')),
     ok(sb.from('recesses').select('*').gte('date',since)),ok(sb.from('rest_days').select('*').gte('date',since)),ok(sb.from('observations').select('*').gte('date',since)),
     ok(sb.from('profiles').select('*')),ok(sb.from('teacher_groups').select('*')),ok(sb.from('tutor_kids').select('*')),
+    ok(sb.from('stations').select('*').order('name')),ok(sb.from('checkins').select('*').gte('date',since)),ok(sb.from('evals').select('*')),ok(sb.from('unit_evals').select('*')),ok(sb.from('fitness_tests').select('*').order('date')),
     isStaff?ok(sb.from('invitations').select('*').is('used_by',null).order('created_at',{ascending:false})):Promise.resolve([])]);
   S={v:3,session:user.id,
     schools:sc.map(r=>({id:r.id,name:r.name,kind:r.kind,canton:r.canton||''})),
-    groups:gr.map(r=>({id:r.id,name:r.name,schoolId:r.school_id,mascot:r.mascot})),
+    groups:gr.map(r=>({id:r.id,name:r.name,schoolId:r.school_id,mascot:r.mascot,grade:r.grade})),
     kids:kd.map(mapKid),entries:rc.map(mapEntry),rest:rd.map(r=>({groupId:r.group_id,date:r.date})),
     obs:ob.map(r=>({id:r.id,groupId:r.group_id,date:r.date,zone:r.zone,sed:r.sed,walk:r.walk,vig:r.vig})),
     users:pf.map(p=>({id:p.id,name:p.name,email:p.email,role:p.role,schoolId:p.school_id,groupIds:tg.filter(t=>t.user_id===p.id).map(t=>t.group_id),kidIds:tk.filter(t=>t.user_id===p.id).map(t=>t.kid_id)})),
-    invites:inv,counts:{}};
+    invites:inv,counts:{},
+    stations:stn.map(r=>({id:r.id,schoolId:r.school_id,name:r.name,game:r.game,minutes:r.minutes,active:r.active})),
+    checkins:chk.map(r=>({id:r.id,kidId:r.kid_id,stationId:r.station_id,date:r.date,game:r.game,minutes:r.minutes})),
+    evals:Object.fromEntries(evs.map(r=>[r.kid_id+'|'+r.lesson_id,r.level])),unitEvals:Object.fromEntries(uev.map(r=>[r.kid_id+'|'+r.unit_id,r.level])),
+    tests:fts.map(r=>({id:r.id,kidId:r.kid_id,test:r.test,value:+r.value,date:r.date}))};
   if(prof.role==='director'){const d=await ok(sb.rpc('school_dashboard',{p_school:prof.school_id,p_last_monday:monday(today),p_weeks:1}));d.forEach(r=>S.counts[r.group_id]=r.kids)}
   return true;
 }
@@ -677,7 +778,7 @@ async function renderPanel(){
     [part==null?'–':fmt(part,0)+' %','participación promedio en los recreos'],
     [`${groupsN} · ${kidsN}`,'grupos publicables · niños']
   ].map(([v,l])=>`<div class="kpi"><b>${v}</b><span class="muted">${l}</span></div>`).join('');
-  drawTrend(series);
+  drawTrend(series);renderMepPanel(sid);
   const groups=[...new Map(rows.map(r=>[r.group,{id:r.group,name:r.name,school:r.school,kids:r.kids}])).values()];
   const cell=v=>{const t=Math.min(1,v/GOAL);return `<span style="background:rgba(255,201,60,${(0.15+t*0.85).toFixed(2)});color:${t>0.55?'#3a2a00':'inherit'}">${fmt(v,0)}</span>`};
   $('dTable').className='heat';
@@ -697,6 +798,178 @@ function drawTrend(series){lastSeries=series;
   ${series.map((s,i)=>W<520&&i%2&&i!==series.length-1?'':`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--soft)">${nice(s.ws)}</text>`).join('')}
   <text x="${W-R}" y="${Y(GOAL)-6}" text-anchor="end" font-size="12" fill="var(--soft)">meta 60</text></svg>`;
 }
+
+/* --- contenido: fichas (ABC Human) y programa MEP --- */
+let FX=null,MEP=null,fxLoading=null;
+function loadContent(){if(FX)return Promise.resolve();if(!fxLoading)fxLoading=Promise.all([fetch('fichas.json').then(r=>r.json()),fetch('mep.json').then(r=>r.json())]).then(([f,m])=>{FX=f;MEP=m.unidades;renderAll()}).catch(e=>{fxLoading=null;toast('No se pudo cargar el contenido: '+e.message)});return fxLoading}
+const LEVELS=[['inicial','Inicial'],['desarrollo','En desarrollo'],['competente','Competente'],['consolidada','Consolidada']];
+const LVN=Object.fromEntries(LEVELS);
+const okLevel=l=>l==='competente'||l==='consolidada';
+const contentAge=g=>g?.grade?Math.min(18,g.grade+5):null;
+const kidContentAge=k=>contentAge(groupOf(k.groupId))||Math.min(18,Math.max(6,k.age));
+const gradeOfAge=a=>Math.max(1,Math.min(12,a-5));
+const CAPS=[
+ ['Equilibrio y control',['Equilibrio','Control corporal','Equilibrio y control','Técnica de movimiento']],
+ ['Locomoción y agilidad',['Locomoción','Agilidad y reacción','Velocidad y dirección','Saltos y aterrizajes']],
+ ['Coordinación',['Coordinación manipulativa','Coordinación deportiva']],
+ ['Fuerza',['Fuerza funcional','Fuerza general']],
+ ['Resistencia',['Resistencia lúdica','Capacidad aeróbica']],
+ ['Movilidad y recuperación',['Movilidad y recuperación','Movilidad y preparación','Carga y recuperación']],
+ ['Hábitos saludables',['Alimentación e hidratación','Nutrición e hidratación','Sueño y salud']],
+ ['Convivencia y autonomía',['Cooperación y juego','Psicología y cooperación','Metas y autoconocimiento','Autonomía y proyecto','Integración y reflexión','Evaluación formativa']]];
+const TESTS=[{id:'velocidad',name:'Carrera de velocidad',measures:'Velocidad',unit:'s',lower:true},{id:'salto',name:'Salto de longitud sin impulso',measures:'Fuerza de piernas',unit:'cm'},{id:'equilibrio',name:'Equilibrio en un pie',measures:'Equilibrio',unit:'s'},{id:'atrapar',name:'Lanzar y atrapar (30 s)',measures:'Coordinación ojo-mano',unit:'atrapes'},{id:'laterales',name:'Saltos laterales (15 s)',measures:'Agilidad',unit:'saltos'}];
+const ESC_TOTAL=48;
+function escalones(k){ // 4 ciclos por grado, 12 grados
+  const age=kidContentAge(k),grade=gradeOfAge(age),out=[];
+  for(let c=1;c<=4;c++){const fs=(FX||[]).filter(f=>f.age===age&&f.c===c),done=fs.filter(f=>okLevel(S.evals[k.id+'|'+f.id])).length,ev=fs.filter(f=>S.evals[k.id+'|'+f.id]).length;
+    out.push({n:(grade-1)*4+c,c,total:fs.length,done,ev,ok:fs.length>0&&done>=Math.ceil(fs.length*0.75)})}
+  return {grade,age,steps:out,cur:out.find(s=>!s.ok)||out[3]};
+}
+function renderGrowth(k){
+  if(!FX){$('pSteps').innerHTML='<p class="muted">Cargando contenido…</p>';loadContent();return}
+  const E=escalones(k);
+  $('pSteps').innerHTML=`<p class="muted">Escalón ${E.cur.n} de ${ESC_TOTAL} · ${E.grade}.° año, ciclo ${E.cur.c}. Se supera con 3 de cada 4 fichas evaluadas como competente o consolidada.</p><div class="ladder">${E.steps.map(s=>`<div class="step${s.ok?' done':''}${s===E.cur&&!s.ok?' cur':''}"><b>${s.n}</b>${s.ok?'Superado':`${s.done} de ${s.total} fichas`}</div>`).join('')}</div>`;
+  const mine=Object.entries(S.evals).filter(([key])=>key.startsWith(k.id+'|')).map(([key,l])=>({f:FX.find(f=>f.id===key.split('|')[1]),l})).filter(x=>x.f);
+  $('pCaps').innerHTML=mine.length?CAPS.map(([cap,doms])=>{const xs=mine.filter(x=>doms.includes(x.f.d));if(!xs.length)return '';const pct=xs.filter(x=>okLevel(x.l)).length/xs.length*100;
+    return `<div class="cap"><span>${cap}</span><div class="bar"><i style="width:${pct}%"></i></div><span class="muted" style="text-align:right">${xs.filter(x=>okLevel(x.l)).length}/${xs.length}</span></div>`}).join('')+'<p class="note">Fichas evaluadas como competente o consolidada sobre las evaluadas en cada capacidad.</p>':'<p class="muted">Aún no hay fichas evaluadas.</p>';
+  const ts=S.tests.filter(t=>t.kidId===k.id).sort((a,b)=>a.date.localeCompare(b.date));
+  $('pTests').innerHTML=TESTS.map(T=>{const xs=ts.filter(t=>t.test===T.id);if(!xs.length)return '';const last=xs.at(-1),prev=xs.at(-2);let ch='';if(prev){const d=last.value-prev.value,better=T.lower?d<0:d>0;ch=d===0?'igual que antes':`<span class="${better?'good':'muted'}">${better?'mejoró':'cambió'} ${fmt(Math.abs(d),2)} ${T.unit}</span>`}
+    return `<div class="evrow"><div><strong>${T.name}</strong><div class="muted">${T.measures} · ${nice(last.date)}</div></div><div style="text-align:right"><b>${fmt(last.value,2)} ${T.unit}</b><div>${ch||'<span class="muted">primera marca</span>'}</div></div></div>`}).join('')||'<p class="muted">Sin pruebas registradas.</p>';
+  $('fTest').hidden=!can.editKids();
+  const units=(MEP||[]).filter(u=>u.grade===E.grade+'°');
+  $('pUnits').innerHTML=units.length?units.map(u=>{const l=S.unitEvals[k.id+'|'+u.id];return `<div class="evrow"><div><strong>${esc(u.mep)}</strong><div class="muted">Trimestre ${u.tri} · ${esc(u.competency)}</div></div><span class="pill ${l?okLevel(l)?'vig':'mod':'lig'}">${l?LVN[l]:'Sin evaluar'}</span></div>`}).join(''):'<p class="muted">Este grado no tiene unidades MEP cargadas.</p>';
+}
+
+/* --- estaciones QR --- */
+function qrSvg(text,size=4){if(typeof qrcode!=='function')return '<p class="muted">QR no disponible</p>';const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:size,margin:2,scalable:true}).replace('<svg ','<svg class="qr" ')}
+const carnetCode=k=>'CM1:'+k.id;
+function renderStations(){
+  if(!can.stations())return;
+  const sc=school(curSchool),g=G();
+  $('stTitle').textContent=sc?`Estaciones de ${sc.name}`:'Estaciones';
+  const sts=S.stations.filter(s=>s.schoolId===curSchool);
+  const today0=today;
+  $('stList').innerHTML=sts.length?sts.map(s=>{const n=S.checkins.filter(c=>c.stationId===s.id&&c.date===today0).length;return `<div class="st-row"><div><strong>${esc(s.name)}</strong><div class="muted">${esc(GAME[s.game]?.name||s.game)} · ${s.minutes} min por turno · ${n} pasadas hoy${s.active?'':' · inactiva'}</div></div><div class="row"><button type="button" data-open="${esc(s.id)}"${s.active?'':' disabled'}>Abrir modo estación</button><button type="button" class="ghost" data-tog="${esc(s.id)}">${s.active?'Desactivar':'Activar'}</button></div></div>`}).join(''):'<p class="muted">Todavía no hay estaciones en este centro.</p>';
+  $('fSt').hidden=!sc;
+  if(!$('stGame').options.length)$('stGame').innerHTML=CAT.filter(x=>Math.max(...x.v)>=MOD).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  const kids=g?(role()==='director'?[]:kidsIn(g.id)):[];
+  $('cnTitle').textContent=g?`Carnés de ${g.name}`:'Carnés';
+  $('carnets').innerHTML=role()==='director'?'<p class="muted">Los carnés los imprime el profesor del grupo.</p>':kids.length?kids.map(k=>`<div class="carnet">${avatar(k.avatar,40)}<b>${esc(k.name)}</b><small>${esc(g.name)} · ${esc(sc?.name||'')}</small>${qrSvg(carnetCode(k))}</div>`).join(''):'<p class="muted">Este grupo no tiene niños.</p>';
+}
+const db2={
+  async addStation(d){if(CLOUD){const r=await ok(sb.from('stations').insert({school_id:d.schoolId,name:d.name,game:d.game,minutes:d.minutes}).select().single());d.id=r.id}else d.id=uid();d.active=true;S.stations.push(d)},
+  async togStation(s){if(CLOUD)await ok(sb.from('stations').update({active:!s.active}).eq('id',s.id));s.active=!s.active},
+  async checkin(st,kidId){
+    if(CLOUD){const r=await ok(sb.rpc('station_checkin',{p_station:st.id,p_kid:kidId}));if(r.ok)S.checkins.push({id:uid(),kidId,stationId:st.id,date:today,game:st.game,minutes:st.minutes});return r}
+    const k=kidOf(kidId);if(!k||!k.active)throw new Error('Carné no reconocido');const g=groupOf(k.groupId);if(!g||g.schoolId!==st.schoolId)throw new Error('Este carné es de otra escuela');
+    const prev=S.checkins.filter(c=>c.kidId===kidId&&c.stationId===st.id&&c.ts).map(c=>c.ts).sort().at(-1);
+    if(prev&&Date.now()-prev<st.minutes*60000)return {ok:false,repeat:true,name:k.name,avatar:k.avatar,minutes:st.minutes};
+    S.checkins.push({id:uid(),kidId,stationId:st.id,date:today,game:st.game,minutes:st.minutes,ts:Date.now()});save();return {ok:true,name:k.name,avatar:k.avatar,minutes:st.minutes}},
+  async saveEval(kidId,lessonId,level){if(CLOUD)await ok(sb.from('evals').upsert({kid_id:kidId,lesson_id:lessonId,level,evaluated_at:new Date().toISOString()}));S.evals[kidId+'|'+lessonId]=level},
+  async saveUnitEval(kidId,unitId,level){if(CLOUD)await ok(sb.from('unit_evals').upsert({kid_id:kidId,unit_id:unitId,level,evaluated_at:new Date().toISOString()}));S.unitEvals[kidId+'|'+unitId]=level},
+  async addTest(t){if(CLOUD){const r=await ok(sb.from('fitness_tests').insert({kid_id:t.kidId,test:t.test,value:t.value,date:t.date}).select().single());t.id=r.id}else t.id=uid();S.tests.push(t)}
+};
+let kioskSt=null,kStream=null,kTimer=null,kLast={code:'',t:0};
+async function openKiosk(st){
+  kioskSt=st;$('kiosk').hidden=false;$('kName').textContent=st.name;$('kGame').textContent=`${GAME[st.game]?.name||''} · ${st.minutes} min por turno`;
+  $('kResult').className='k-result';$('kResult').textContent='Esperando carné…';kCount();kKids('');
+  try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('sin cámara');kStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});const v=$('kVideo');v.srcObject=kStream;await v.play();$('kCamMsg').textContent='Muestra tu carné dentro del cuadro';scanLoop()}
+  catch(e){$('kCamMsg').textContent='No se pudo usar la cámara. Usa «Registrar sin cámara».'}
+}
+function stopKiosk(){clearTimeout(kTimer);kTimer=null;if(kStream){kStream.getTracks().forEach(t=>t.stop());kStream=null}$('kiosk').hidden=true;kioskSt=null}
+function scanLoop(){const v=$('kVideo'),c=$('kCanvas');if(!kioskSt||!kStream)return;
+  if(v.videoWidth&&typeof jsQR==='function'){const w=Math.min(640,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);
+    const code=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
+    if(code&&code.data&&!(code.data===kLast.code&&Date.now()-kLast.t<4000)){kLast={code:code.data,t:Date.now()};handleCode(code.data)}}
+  kTimer=setTimeout(scanLoop,250)}
+async function handleCode(txt){const m=/^CM1:(.+)$/.exec(String(txt).trim());if(!m)return showK('rep','Código no reconocido');doCheckin(m[1])}
+async function doCheckin(kidId){if(!kioskSt)return;try{const r=await db2.checkin(kioskSt,kidId);
+  if(r.ok){showK('ok',`${avatar(r.avatar,64)}<span>¡Listo, ${esc(r.name)}!<br><small>+${r.minutes} min de ${esc(GAME[kioskSt.game]?.name||'')}</small></span>`);try{navigator.vibrate?.(60)}catch(e){}}
+  else showK('rep',`${avatar(r.avatar,64)}<span>${esc(r.name)}, ya estás registrado en esta estación.<br><small>Prueba otra estación</small></span>`);kCount()}
+  catch(e){showK('rep',esc(e.message||'Error'))}}
+function showK(cls,html){const el=$('kResult');el.className='k-result '+cls;el.innerHTML=html;clearTimeout(showK.t);showK.t=setTimeout(()=>{el.className='k-result';el.textContent='Esperando carné…'},3500)}
+function kCount(){if(!kioskSt)return;$('kCount').textContent=`${S.checkins.filter(c=>c.stationId===kioskSt.id&&c.date===today).length} pasadas hoy en esta estación`}
+function kKids(q){if(!kioskSt)return;q=q.trim().toLowerCase();const gs=S.groups.filter(g=>g.schoolId===kioskSt.schoolId).map(g=>g.id);
+  const ks=S.kids.filter(k=>k.active&&gs.includes(k.groupId)&&(!q||k.name.toLowerCase().includes(q))).slice(0,40);
+  $('kKids').innerHTML=ks.map(k=>`<button type="button" class="kid" data-kk="${esc(k.id)}">${avatar(k.avatar,26)}<span>${esc(k.name)}</span></button>`).join('')||'<p>Sin resultados</p>'}
+
+/* --- clases de Educación Física y programa MEP --- */
+let clCycle=1,clFx='',clUnit='';
+function renderClases(){
+  if(!can.classes())return;
+  const g=G();
+  $('clGrade').innerHTML='<option value="">Sin definir</option>'+Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}.°</option>`).join('');
+  if(!g){$('clTitle').textContent='Clases de Educación Física';$('muList').innerHTML='<p class="muted">Elige un grupo.</p>';$('fxList').innerHTML='';return}
+  $('clGrade').value=g.grade||'';$('clTitle').textContent=`Clases de Educación Física · ${g.name}`;
+  if(!FX){$('muList').innerHTML='<p class="muted">Cargando programa y fichas…</p>';loadContent();return}
+  if(!g.grade){$('muList').innerHTML='<p class="muted">Define el grado del grupo para ver su programa del MEP y sus fichas.</p>';$('fxList').innerHTML='';$('cyTabs').innerHTML='';return}
+  const units=MEP.filter(u=>u.grade===g.grade+'°'),kids=kidsIn(g.id),cls=S.entries.filter(e=>e.groupId===g.id&&e.kind==='clase');
+  $('muList').innerHTML=units.length?units.map(u=>{const c=cls.filter(e=>e.unitId===u.id),ev=kids.filter(k=>S.unitEvals[k.id+'|'+u.id]),okN=kids.filter(k=>okLevel(S.unitEvals[k.id+'|'+u.id])).length;
+    return `<div class="unit"${clUnit===u.id?' aria-current="true"':''}><div class="muted">Trimestre ${u.tri}</div><strong>${esc(u.mep)}</strong><p style="margin:6px 0;font-size:14px">${esc(u.competency)}</p>
+      <div class="muted">${c.length} clases · ${c.reduce((a,e)=>a+e.min,0)} min · evaluados ${ev.length}/${kids.length} · competentes ${okN}</div>
+      <div class="row" style="margin-top:8px"><button type="button" class="ghost" data-ue="${u.id}">${clUnit===u.id?'Cerrar evaluación':'Evaluar unidad'}</button></div>
+      ${clUnit===u.id?`<div style="margin-top:8px">${evalGrid(kids,k=>S.unitEvals[k.id+'|'+u.id],'u:'+u.id)}</div>`:''}</div>`}).join(''):'<p class="muted">El MEP no tiene unidades cargadas para este grado todavía (el programa cubre de 1.° a 11.°).</p>';
+  $('muNote').textContent=`Programa: I y II Ciclos (2013) y III Ciclo y Educación Diversificada (2011). Alineación con las fichas: propuesta pendiente de revisión por docentes de Educación Física.`;
+  const age=contentAge(g);
+  $('cyTabs').innerHTML=[1,2,3,4].map(c=>`<button type="button" class="ghost" data-cy="${c}" aria-pressed="${c===clCycle}">Escalón ${(g.grade-1)*4+c}</button>`).join('');
+  const fs=FX.filter(f=>f.age===age&&f.c===clCycle);
+  $('fxList').innerHTML=`<p class="muted">Ciclo ${clCycle} de ${g.grade}.° año (contenido de ${age} años): ${fs.length} fichas.</p>`+fs.map(f=>{const given=cls.filter(e=>e.lessonId===f.id),evN=kids.filter(k=>S.evals[k.id+'|'+f.id]).length;const u=MEP.find(x=>x.id===f.u);
+    return `<div class="fx" data-fx="${f.id}"${clFx===f.id?' aria-current="true"':''}><div><strong>${esc(f.t)}</strong><div class="muted">Semana ${f.w} · ${esc(f.d)}${u?' · MEP: '+esc(u.mep):''}</div></div><div style="text-align:right;white-space:nowrap">${given.length?'<span class="good">Dada</span>':'<span class="muted">Pendiente</span>'}<div class="muted">${evN}/${kids.length} evaluados</div></div></div>`}).join('');
+  renderFicha();
+}
+function evalGrid(kids,get,key){return kids.map(k=>`<div class="evrow"><span class="row" style="gap:6px;flex-wrap:nowrap">${avatar(k.avatar,24)}${esc(k.name)}</span><div class="lv">${LEVELS.map(([v,l])=>`<button type="button" data-ev="${esc(key)}" data-kid="${esc(k.id)}" data-lv="${v}" aria-pressed="${get(k)===v}">${l}</button>`).join('')}</div></div>`).join('')||'<p class="muted">Sin niños.</p>'}
+let clAbsent=[];
+function renderFicha(){
+  const f=FX&&FX.find(x=>x.id===clFx),g=G();
+  if(!f||!g){$('fxBody').hidden=true;$('fxEmpty').hidden=false;return}
+  $('fxBody').hidden=false;$('fxEmpty').hidden=true;
+  const kids=kidsIn(g.id),u=MEP.find(x=>x.id===f.u),given=S.entries.filter(e=>e.groupId===g.id&&e.kind==='clase'&&e.lessonId===f.id);
+  $('fxBody').innerHTML=`<div class="muted">${esc(f.d)} · semana ${f.w} · ${esc(f.id)}</div><h2 style="margin:4px 0">${esc(f.t)}</h2>${u?`<span class="pill mod">MEP: ${esc(u.mep)}</span>`:''}
+  <div class="fxsec"><h4>1. Teoría</h4><p style="margin:0">${esc(f.th)}</p><p style="margin:6px 0 0"><strong>Pregunta:</strong> ${esc(f.q)}</p></div>
+  <div class="fxsec"><h4>2. Práctica</h4><ol style="margin:0;padding-left:20px">${(f.st||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="muted" style="margin:6px 0 0">Seguridad: ${esc(f.sa)}</p></div>
+  <div class="fxsec"><h4>3. Evaluación</h4><ul style="margin:0;padding-left:20px">${(f.ru||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul><p class="muted" style="margin:6px 0 0">Evidencia: ${esc(f.ev)}</p></div>
+  <h3>Registrar la clase</h3>
+  <form id="fClass"><div class="row" style="align-items:flex-end">
+    <div style="flex:1 1 140px"><label for="cDate">Fecha</label><input id="cDate" type="date" value="${today}" required></div>
+    <div style="flex:1 1 90px"><label for="cMin">Minutos activos</label><input id="cMin" type="number" min="1" max="120" value="40" required inputmode="numeric"></div>
+    <div style="flex:2 1 180px"><label for="cGame">Actividad principal (para los METs)</label><select id="cGame">${CAT.map(x=>`<option value="${x.id}"${x.id==='obstaculos'?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div>
+    <label>Asistencia: toca a quien no estuvo</label><div class="kids" id="cKids">${kids.map(k=>`<button type="button" class="kid${clAbsent.includes(k.id)?' off':''}" data-ck="${esc(k.id)}">${avatar(k.avatar,24)}<span>${esc(k.name)}</span></button>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button type="submit">Guardar clase</button>${given.length?`<span class="muted">Ya se dio ${given.length} vez: ${given.map(e=>nice(e.date)).join(', ')}</span>`:''}</div></form>
+  <h3 style="margin-top:18px">Evaluar con la rúbrica</h3>${evalGrid(kids,k=>S.evals[k.id+'|'+f.id],'f:'+f.id)}`;
+}
+async function renderMepPanel(sid){
+  const t=$('dMep');if(!t)return;let rows=[];
+  try{
+    if(CLOUD){const ids=sid==='*'?scopeSchools().map(s=>s.id):[sid];for(const id of ids){(await ok(sb.rpc('mep_progress',{p_school:id}))).forEach(r=>rows.push({g:r.group_name,grade:r.grade,u:r.unit_id,cls:r.classes,min:r.class_minutes,kids:r.kids,ev:r.evaluated,okN:r.competent}))}}
+    else scopeGroups().filter(g=>sid==='*'||g.schoolId===sid).forEach(g=>{const kids=kidsIn(g.id),cls=S.entries.filter(e=>e.groupId===g.id&&e.kind==='clase');
+      const us=new Set([...cls.map(e=>e.unitId).filter(Boolean),...Object.keys(S.unitEvals).filter(k=>kids.some(x=>k.startsWith(x.id+'|'))).map(k=>k.split('|')[1])]);
+      us.forEach(u=>rows.push({g:g.name,grade:g.grade,u,cls:cls.filter(e=>e.unitId===u).length,min:cls.filter(e=>e.unitId===u).reduce((a,e)=>a+e.min,0),kids:kids.length,ev:kids.filter(k=>S.unitEvals[k.id+'|'+u]).length,okN:kids.filter(k=>okLevel(S.unitEvals[k.id+'|'+u])).length}))});
+  }catch(e){t.innerHTML=`<tr><td class="muted">No se pudo cargar: ${esc(e.message)}</td></tr>`;return}
+  await loadContent();const uName=id=>MEP?.find(u=>u.id===id)?.mep||id;
+  t.innerHTML='<thead><tr><th>Grupo</th><th>Grado</th><th>Unidad MEP</th><th class="n">Clases</th><th class="n">Minutos</th><th class="n">Evaluados</th><th class="n">Competentes</th></tr></thead><tbody>'+
+   (rows.length?rows.map(r=>{const hide=r.kids<5;return `<tr><td><strong>${esc(r.g)}</strong></td><td>${r.grade?r.grade+'.°':'–'}</td><td>${esc(uName(r.u))}</td><td class="n">${r.cls}</td><td class="n">${r.min}</td><td class="n">${hide?'oculto':r.ev+' de '+r.kids}</td><td class="c">${hide?'–':`<span style="background:rgba(255,201,60,${(0.15+(r.kids?r.okN/r.kids:0)*0.85).toFixed(2)})">${fmt(r.kids?r.okN/r.kids*100:0,0)} %</span>`}</td></tr>`}).join(''):'<tr><td colspan="7" class="muted">Todavía no hay clases de Educación Física registradas.</td></tr>')+'</tbody>';
+}
+/* eventos: estaciones, clases, pruebas */
+$('fSt').addEventListener('submit',ev=>{ev.preventDefault();if(!curSchool)return;const d={schoolId:curSchool,name:$('stName').value.trim(),game:$('stGame').value,minutes:Math.max(1,Math.min(60,Math.round(+$('stMin').value||10)))};if(!d.name)return;
+  act(async()=>{await db2.addStation(d);$('stName').value=''},'Estación creada')});
+$('stList').addEventListener('click',ev=>{const o=ev.target.dataset?.open,t=ev.target.dataset?.tog;const s=S.stations.find(x=>x.id===(o||t));if(!s)return;if(o)openKiosk(s);if(t)act(()=>db2.togStation(s))});
+$('cnPrint').addEventListener('click',()=>{try{window.print()}catch(e){toast('Usa la opción Imprimir de tu navegador')}});
+$('kExit').addEventListener('click',stopKiosk);
+$('kSearch').addEventListener('input',e=>kKids(e.target.value));
+$('kKids').addEventListener('click',ev=>{const b=ev.target.closest('[data-kk]');if(b)doCheckin(b.dataset.kk)});
+$('clGrade').addEventListener('change',()=>{const g=G();if(!g)return;const grade=$('clGrade').value?+$('clGrade').value:null;clCycle=1;clFx='';clUnit='';act(()=>db.saveGroup(g.id,{...g,grade}),'Grado guardado')});
+$('cyTabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-cy]');if(!b)return;clCycle=+b.dataset.cy;clFx='';renderClases()});
+$('fxList').addEventListener('click',ev=>{const r=ev.target.closest('[data-fx]');if(!r)return;clFx=r.dataset.fx;clAbsent=[];renderClases();if(innerWidth<700)$('fxCard').scrollIntoView({behavior:'smooth'})});
+$('muList').addEventListener('click',ev=>{const u=ev.target.dataset?.ue;if(u){clUnit=clUnit===u?'':u;renderClases()}});
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ev]');if(!b)return;const [t,id]=[b.dataset.ev.slice(0,1),b.dataset.ev.slice(2)];
+  act(()=>t==='f'?db2.saveEval(b.dataset.kid,id,b.dataset.lv):db2.saveUnitEval(b.dataset.kid,id,b.dataset.lv))});
+$('fxBody').addEventListener('click',ev=>{const b=ev.target.closest('[data-ck]');if(!b)return;const id=b.dataset.ck;clAbsent=clAbsent.includes(id)?clAbsent.filter(x=>x!==id):[...clAbsent,id];b.classList.toggle('off')});
+$('fxBody').addEventListener('submit',ev=>{if(ev.target.id!=='fClass')return;ev.preventDefault();const g=G(),f=FX.find(x=>x.id===clFx);if(!g||!f)return;const min=Math.round(+$('cMin').value);if(!(min>0&&min<=120))return toast('Minutos entre 1 y 120');
+  const e={groupId:g.id,date:$('cDate').value,game:$('cGame').value,min,absent:clAbsent.filter(a=>kidsIn(g.id).some(k=>k.id===a)),kind:'clase',unitId:f.u||null,lessonId:f.id};
+  act(async()=>{await db.addEntry(e);clAbsent=[]},'Clase registrada: cuenta para los METs y el programa MEP')});
+$('tTest').innerHTML=TESTS.map(t=>`<option value="${t.id}">${t.name} (${t.unit})</option>`).join('');
+$('fTest').addEventListener('submit',ev=>{ev.preventDefault();const k=kidOf(curKid);if(!k)return;const value=+$('tVal').value;if(!(value>=0))return;
+  act(async()=>{await db2.addTest({kidId:k.id,test:$('tTest').value,value,date:today});$('tVal').value=''},'Prueba guardada')});
 
 /* --- inicio de sesión --- */
 const CFG={url:'https://cjmdayjuzzbousbjiemt.supabase.co',key:'sb_publishable_qJtv6abTKIBePYrrHEdfzA_TVYajzYr'};
@@ -735,7 +1008,7 @@ $('fLogin').addEventListener('submit',async ev=>{ev.preventDefault();const email
 document.querySelector('.seg').addEventListener('click',ev=>{const b=ev.target.closest('[data-lm]');if(b)setLoginMode(b.dataset.lm)});
 $('lDemo').addEventListener('click',()=>{try{sessionStorage.setItem('cm-demo','1')}catch(e){}startDemo()});
 $('goCloud').addEventListener('click',()=>{try{sessionStorage.removeItem('cm-demo')}catch(e){}if(!sb)sb=window.supabase.createClient(CFG.url,CFG.key);showLogin()});
-$('logout').addEventListener('click',async()=>{await sb.auth.signOut();CLOUD=false;S={v:3,users:[],session:'',schools:[],groups:[],kids:[],entries:[],rest:[],obs:[]};showLogin()});
+$('logout').addEventListener('click',async()=>{await sb.auth.signOut();CLOUD=false;S={v:3,users:[],session:'',schools:[],groups:[],kids:[],entries:[],rest:[],obs:[],stations:[],checkins:[],evals:{},unitEvals:{},tests:[]};showLogin()});
 
 /* --- eventos --- */
 $('rGame').innerHTML=CAT.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
@@ -748,7 +1021,7 @@ $('rMinChips').addEventListener('click',ev=>{const b=ev.target.closest('[data-mi
 $('rMin').addEventListener('input',renderQuick);
 $('rKids').addEventListener('click',ev=>{const b=ev.target.closest('.kid');if(!b)return;const id=b.dataset.id;absent=absent.includes(id)?absent.filter(a=>a!==id):[...absent,id];renderReg()});
 $('quick').addEventListener('click',ev=>{const g=G();if(!g)return;
-  if(ev.target.id==='qSame'){const last=S.entries.filter(e=>e.groupId===g.id).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id))[0];if(!last)return;
+  if(ev.target.id==='qSame'){const last=S.entries.filter(e=>e.groupId===g.id&&e.kind!=='clase').sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id))[0];if(!last)return;
     act(async()=>{lastSaved=await db.addEntry({groupId:g.id,date:today,game:last.game,min:last.min,absent:[]})},'Recreo guardado')}
   if(ev.target.id==='qUndo'&&lastSaved){const id=lastSaved.id;act(async()=>{await db.delEntry(id);lastSaved=null},'Registro deshecho')}});
 $('fReg').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g||!kidsIn(g.id).length)return toast('Primero agrega niños al grupo');const min=Math.round(+$('rMin').value);if(!(min>0&&min<=120))return toast('Minutos entre 1 y 120');
@@ -804,7 +1077,7 @@ $('uDel').addEventListener('click',()=>{const id=$('uId').value,x=S.users.find(u
   S.users=S.users.filter(u=>u.id!==id);save();resetUser();renderAll();toast('Usuario eliminado')});
 $('xReset').addEventListener('click',()=>{$('xConfirm').hidden=false});
 $('xNo').addEventListener('click',()=>{$('xConfirm').hidden=true});
-$('xYes').addEventListener('click',()=>{S={v:3,users:[{id:'u-admin',name:'Administrador',role:'admin'}],session:'u-admin',schools:[],groups:[],kids:[],entries:[],rest:[],obs:[]};curSchool=curGroup=curKid='';save();$('xConfirm').hidden=true;renderAll();toast('Todo borrado')});
+$('xYes').addEventListener('click',()=>{S={v:3,users:[{id:'u-admin',name:'Administrador',role:'admin'}],session:'u-admin',schools:[],groups:[],kids:[],entries:[],rest:[],obs:[],stations:[],checkins:[],evals:{},unitEvals:{},tests:[]};curSchool=curGroup=curKid='';save();$('xConfirm').hidden=true;renderAll();toast('Todo borrado')});
 $('fObs').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g)return;const n=id=>Math.max(0,Math.round(+$(id).value||0));const o={groupId:g.id,date:$('oDate').value,zone:$('oZone').value.trim()||'Patio',sed:n('oSed'),walk:n('oWalk'),vig:n('oVig')};if(!(o.sed+o.walk+o.vig))return toast('Cuenta al menos un niño');
   act(async()=>{await db.addObs(o);['oSed','oWalk','oVig'].forEach(i=>$(i).value=0)},'Barrido guardado')});
 const csv=rows=>rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n;]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}).join(',')).join('\n');
@@ -817,12 +1090,12 @@ $('dSchool').addEventListener('change',renderPanel);$('dWeeks').addEventListener
 $('dCsv').addEventListener('click',async()=>{const t=csv([['semana','centro','grupo','ninos','min_activos_por_nino_dia','dias_con_registro','recreos','participacion'],...panelRows.filter(r=>r.kids>=5).map(r=>[r.ws,school(r.school)?.name||'',r.name,r.kids,r.act.toFixed(1),r.days,r.rec,r.part==null?'':(r.part*100).toFixed(0)])]);
   $('dOut').hidden=false;$('dOut').value=t;try{await navigator.clipboard.writeText(t);toast('CSV copiado')}catch(e){$('dOut').select();toast('Selecciona y copia el CSV')}});
 
-const VIEWS=['panel','registrar','semana','perfiles','centros','observar','catalogo','exportar','usuarios'];
+const VIEWS=['panel','registrar','estaciones','clases','semana','perfiles','centros','observar','catalogo','exportar','usuarios'];
 function route(){if($('tabs').hidden)return;const show=applyRole();let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'';if(!show[v])v=['director'].includes(role())?'panel':VIEWS.find(x=>show[x]&&x!=='panel')||VIEWS.find(x=>show[x]);
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  document.querySelector('.ctx').hidden=['catalogo','centros','usuarios','panel'].includes(v)||role()==='tutor';if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
-  if(v==='semana'){lastLit=-1;renderWeek()}if(v==='panel')renderPanel()}
+  document.querySelector('.ctx').hidden=['catalogo','centros','usuarios','panel'].includes(v)||role()==='tutor';if(v!=='estaciones')stopKiosk();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+  if(v==='semana'){lastLit=-1;renderWeek()}if(v==='panel')renderPanel();if(v==='clases')renderClases();if(v==='estaciones')renderStations()}
 window.addEventListener('hashchange',route);
 const mapObs=new ResizeObserver(()=>{if(!$('v-semana').hidden&&G()){const l=lastLit;lastLit=-1;drawMap(Math.max(0,l),G())}if(!$('v-panel').hidden&&lastSeries.length)drawTrend(lastSeries)});mapObs.observe($('map'));mapObs.observe($('dChart'));
 renderCat();

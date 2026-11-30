@@ -9,6 +9,10 @@ Desde 2026-11-29 la app publicada en la raíz (`index.html`) es **Cazadora de ME
 - **Modo demostración:** el botón «Probar la demostración» (o `?demo`) usa datos ficticios guardados solo en el navegador.
 - **Registro rápido:** «Guardar igual que el último» registra el recreo de hoy con un toque, con opción de deshacer; juegos frecuentes y minutos predefinidos.
 - **Panel:** para director, profesor y administrador: minutos activos por niño al día por semana, aporte a la meta de 60, días con registro, participación y CSV. Los grupos con menos de 5 niños se ocultan.
+- **Estaciones QR:** cada niño tiene un carné imprimible con QR. En cada estación del patio un celular o tablet en modo estación lee el carné con la cámara y registra los minutos del juego de esa estación, sin sonido. Hay respaldo manual sin cámara.
+- **Clases de Educación Física y programa del MEP:** cada grupo tiene su grado (1.° a 12.°). La app muestra las unidades del MEP por trimestre (`mep.json`, 32 unidades de 1.° a 11.°) y las fichas de ABC Human (`fichas.json`, 676 fichas de 6 a 18 años) con teoría, práctica y evaluación. El profesor registra cada clase (cuenta como minutos activos y METs) y evalúa con la rúbrica.
+- **Escalones y capacidades:** 4 escalones por año escolar (48 en total). Un escalón se supera con 3 de cada 4 fichas evaluadas como competente o consolidada. El perfil muestra capacidades, pruebas físicas y evaluación de unidades MEP; el padre o tutor lo ve en solo lectura.
+- Edades de 6 a 21 años. De 18 en adelante se usa provisionalmente el valor METy de 16–17 (pendiente: valores de adulto).
 - Nombres de juegos y avatares neutrales para uso internacional (Fútbol, Atrapadas, Quemados, Coatí, Tapir, Guacamaya).
 
 ## ABC Human (versión anterior)
