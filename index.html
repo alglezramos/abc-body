@@ -83,7 +83,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .k-cam{position:relative;background:#000;border-radius:18px;overflow:hidden;min-height:260px}.k-cam video{width:100%;height:100%;object-fit:cover;display:block}.k-frame{position:absolute;inset:18% 22%;border:4px solid var(--sun);border-radius:18px}.k-msg{position:absolute;left:0;right:0;bottom:8px;text-align:center;margin:0;font-weight:700}
 .k-result{min-height:180px;border-radius:18px;background:#22296a;display:flex;align-items:center;justify-content:center;gap:14px;padding:16px;font-size:22px;font-weight:800;text-align:center}.k-result.ok{background:#1f7a4d}.k-result.rep{background:#a4530b}
 .k-count{margin:10px 0;color:#c9cff8}#kiosk details{background:#22296a;border-radius:14px;padding:10px}#kiosk summary{cursor:pointer;font-weight:700;min-height:40px}#kiosk input{margin:8px 0}
-@media print{body *{visibility:hidden}#carnets,#carnets *{visibility:visible}#carnets{position:absolute;inset:0;grid-template-columns:repeat(3,1fr)}}
+@media print{body *{visibility:hidden}#pCarnet,#pCarnet *{visibility:visible}#pCarnet{position:absolute;inset:0;max-width:240px;margin:0}}
 @keyframes glow{from{opacity:.35}to{opacity:1}}
 .lit{animation:glow 1.2s ease-out}
 @media(prefers-reduced-motion:reduce){.lit{animation:none}.toast{transition:none}}
@@ -183,12 +183,7 @@ header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}heade
         <button type="submit">Agregar estación</button>
       </form>
     </div>
-    <div class="card">
-      <h2 id="cnTitle">Carnés del grupo</h2>
-      <p class="muted">Imprime, recorta y plastifica. El código solo identifica al niño dentro de la app: no lleva nombre completo ni datos personales.</p>
-      <div class="row"><button type="button" id="cnPrint">Imprimir carnés</button></div>
-      <div class="carnets" id="carnets"></div>
-    </div>
+    
   </div>
 </section>
 
@@ -276,7 +271,7 @@ header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}heade
         <div class="bar" style="margin:8px 0 4px"><i id="pBar"></i></div>
         <table><tbody id="pStats"></tbody></table>
         <h3 style="margin-top:18px">Escalones de desarrollo</h3>
-        <div id="pSteps"></div><div id="pPath"></div>
+        <div id="pSteps"></div><div id="pPath"></div><h3 style="margin-top:18px">Carné digital individual</h3><div id="pCarnet" style="max-width:240px;margin:12px auto"></div><button type="button" class="ghost" id="cnPrint">Imprimir mi carné</button>
         <h3 style="margin-top:18px">Capacidades</h3>
         <div id="pCaps"></div>
         <h3 style="margin-top:18px">Pruebas físicas</h3>
@@ -378,7 +373,7 @@ header{background:#132b40;padding-top:20px}header h1{letter-spacing:.045em}heade
       <label for="uName">Nombre</label><input id="uName" required placeholder="María Pérez">
       <div id="uEmailBox"><label for="uEmail">Correo (opcional)</label><input id="uEmail" type="email" placeholder="correo@ejemplo.com"></div>
       <label for="uRole">Rol</label>
-      <select id="uRole"><option value="tutor">Padre, madre o tutor</option><option value="profesor">Profesor</option><option value="director">Director</option><option value="admin">Administrador</option></select>
+      <select id="uRole"><option value="tutor">Padre, madre o tutor</option><option value="estudiante">Estudiante</option><option value="profesor">Profesor</option><option value="director">Director</option><option value="admin">Administrador</option></select>
       <div id="uScope"></div>
       <div class="row" style="margin-top:14px"><button type="submit" id="uSave">Agregar usuario</button><button type="button" class="ghost" id="uNew">Nuevo</button><button type="button" class="ghost" id="uDel" hidden>Eliminar</button></div>
     </form>
@@ -517,7 +512,7 @@ function migrate(o){
   (o.obs||[]).forEach(b=>out.obs.push({...b,groupId:b.group}));
   return out;
 }
-function fill(o){o.stations=o.stations||[];o.checkins=o.checkins||[];o.evals=o.evals||{};o.unitEvals=o.unitEvals||{};o.tests=o.tests||[];o.entries.forEach(e=>e.kind=e.kind||'recreo');return o}
+function fill(o){if(o.kids?.some(k=>k.id==='k0'&&k.name==='Valeria')&&!o.users?.some(u=>u.role==='estudiante'))o.users.push({id:'u-student-demo',name:'Valeria (ejemplo)',role:'estudiante',kidIds:['k0']});o.stations=o.stations||[];o.checkins=o.checkins||[];o.evals=o.evals||{};o.unitEvals=o.unitEvals||{};o.tests=o.tests||[];o.entries.forEach(e=>e.kind=e.kind||'recreo');return o}
 function load(){try{const r=localStorage.getItem(KEY);if(r)return fill(JSON.parse(r));const o=localStorage.getItem(OLD);if(o)return fill(migrate(JSON.parse(o)))}catch(e){}return fill(seed())}
 let CLOUD=false,sb=null;
 function save(){if(CLOUD)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -528,13 +523,13 @@ const groupOf=id=>S.groups.find(g=>g.id===id);
 const kidOf=id=>S.kids.find(k=>k.id===id);
 const kidsIn=gid=>S.kids.filter(k=>k.groupId===gid&&k.active);
 const kidCount=gid=>CLOUD&&role()==='director'?(S.counts?.[gid]??0):kidsIn(gid).length;
-const ROLE={admin:'Administrador',director:'Director',profesor:'Profesor',tutor:'Padre o tutor'};
+const ROLE={admin:'Administrador',director:'Director',profesor:'Profesor',tutor:'Padre o tutor',estudiante:'Estudiante'};
 const me=()=>S.users.find(u=>u.id===S.session)||(CLOUD?null:S.users.find(u=>u.role==='admin')||S.users[0]);
 const role=()=>me()?.role||'admin';
 function scopeGroups(){const u=me();if(!u)return [];if(u.role==='admin')return S.groups;if(u.role==='director')return S.groups.filter(g=>g.schoolId===u.schoolId);if(u.role==='profesor')return S.groups.filter(g=>(u.groupIds||[]).includes(g.id));return S.groups.filter(g=>S.kids.some(k=>k.groupId===g.id&&(u.kidIds||[]).includes(k.id)))}
 function scopeSchools(){const u=me();if(u?.role==='admin')return S.schools;if(u?.role==='director')return S.schools.filter(s=>s.id===u.schoolId);const ids=new Set(scopeGroups().map(g=>g.schoolId));return S.schools.filter(s=>ids.has(s.id))}
-function scopeKids(gid){const u=me(),ks=kidsIn(gid);if(u?.role==='tutor')return ks.filter(k=>(u.kidIds||[]).includes(k.id));if(u?.role==='director')return [];return ks}
-const can={stations:()=>['admin','director','profesor','tutor'].includes(role()),classes:()=>['admin','profesor'].includes(role()),panel:()=>['admin','director','profesor'].includes(role()),register:()=>['admin','profesor'].includes(role()),week:()=>role()!=='tutor',editKids:()=>['admin','profesor'].includes(role()),centros:()=>['admin','director'].includes(role()),users:()=>['admin','director'].includes(role()),exportar:()=>role()!=='tutor',observe:()=>['admin','profesor'].includes(role())};
+function scopeKids(gid){const u=me(),ks=kidsIn(gid);if(['tutor','estudiante'].includes(u?.role))return ks.filter(k=>(u.kidIds||[]).includes(k.id));if(u?.role==='director')return [];return ks}
+const can={stations:()=>['admin','director','profesor','tutor'].includes(role()),classes:()=>['admin','profesor'].includes(role()),panel:()=>['admin','director','profesor'].includes(role()),register:()=>['admin','profesor'].includes(role()),week:()=>['admin','director','profesor'].includes(role()),editKids:()=>['admin','profesor'].includes(role()),centros:()=>['admin','director'].includes(role()),users:()=>role()==='admin',exportar:()=>['admin','director','profesor'].includes(role()),observe:()=>['admin','profesor'].includes(role())};
 let curSchool='',curGroup='',curKid='';
 const G=()=>groupOf(curGroup);
 
@@ -618,17 +613,17 @@ function drawMap(lit,g){
   lastLit=lit;
 }
 function renderProfiles(){
-  const r=role(),g=G(),kids=r==='tutor'?S.kids.filter(k=>k.active&&(me().kidIds||[]).includes(k.id)):g?scopeKids(g.id):[];
-  $('pListTitle').textContent=r==='tutor'?'Mis hijos':g?`Niños de ${g.name}`:'Sin grupo';
-  if(r==='tutor'&&!curKid&&kids[0])curKid=kids[0].id;
-  $('pList').innerHTML=kids.length?kids.map(k=>`<button type="button" data-k="${esc(k.id)}"${k.id===curKid?' aria-current="true"':''}>${avatar(k.avatar,44)}<span>${esc(k.name)}</span><small>${k.age} años</small></button>`).join(''):'<p class="muted">Sin niños todavía.</p>';
+  const r=role(),g=G(),kids=['tutor','estudiante'].includes(r)?S.kids.filter(k=>k.active&&(me().kidIds||[]).includes(k.id)):g?scopeKids(g.id):[];
+  $('pListTitle').textContent=r==='estudiante'?'Mi perfil':r==='tutor'?'Mis hijos':g?`Niños de ${g.name}`:'Sin grupo';
+  if(['tutor','estudiante'].includes(r)&&!kids.some(k=>k.id===curKid)&&kids[0])curKid=kids[0].id;
+  $('pList').hidden=r==='estudiante';$('pList').innerHTML=kids.length?kids.map(k=>`<button type="button" data-k="${esc(k.id)}"${k.id===curKid?' aria-current="true"':''}>${avatar(k.avatar,44)}<span>${esc(k.name)}</span><small>${k.age} años</small></button>`).join(''):'<p class="muted">Sin niños todavía.</p>';
   $('fKid').hidden=!g||!can.editKids();$('fKid').previousElementSibling.hidden=$('fKidNote').hidden=$('fKid').hidden;
   const k=kidOf(curKid);
   if(!k||!k.active||!kids.some(x=>x.id===k.id)){$('pBody').hidden=true;$('pEmpty').hidden=false;return}
   $('pBody').hidden=false;$('pEmpty').hidden=true;
   const sc=school(groupOf(k.groupId)?.schoolId);
   $('pAvatar').innerHTML=avatar(k.avatar,72);
-  $('pName').textContent=k.name;
+  $('pName').textContent=k.name;$('pAvatar').disabled=r==='estudiante';$('pList').hidden=r==='estudiante';$('fEdit').closest('details').hidden=r==='estudiante';$('pCarnet').innerHTML='<div class="carnet">'+avatar(k.avatar,40)+'<b>'+esc(k.name)+'</b><small>'+esc(groupOf(k.groupId)?.name||'')+' · '+esc(sc?.name||'')+'</small>'+qrSvg(carnetCode(k))+'</div>';
   $('pWhere').textContent=`${k.age} años · ${groupOf(k.groupId)?.name||''} · ${sc?sc.kind+' '+sc.name:''} · ${AV[k.avatar%AV.length][0]}`;
   const w=week(k.groupId,wStart),p=w.per[k.id]||{n:0,act:0,mh:0};
   const home=S.checkins.filter(c=>c.kidId===k.id&&c.place==='casa'&&c.date>=wStart&&c.date<=addDays(wStart,6)),homeAct=home.reduce((s,c)=>s+((GAME[c.game]?.v[band(k.age)]||0)>=MOD?c.minutes:0),0);
@@ -677,12 +672,12 @@ function renderUsers(){
   const chk=(name,items,sel)=>`<div class="checks">${items.map(([v,l])=>`<label class="row" style="font-weight:600;gap:8px;flex-wrap:nowrap;margin:4px 0"><input type="checkbox" name="${name}" value="${esc(v)}"${sel.includes(v)?' checked':''} style="width:22px;min-height:22px">${l}</label>`).join('')||'<p class="muted">No hay opciones todavía.</p>'}</div>`;
   $('uScope').innerHTML=r==='director'?`<label for="uSchool">Escuela o colegio que dirige</label><select id="uSchool">${ss.map(s=>`<option value="${esc(s.id)}"${edit?.schoolId===s.id?' selected':''}>${esc(s.kind)} ${esc(s.name)}</option>`).join('')}</select>`
     :r==='profesor'?`<label>Grupos a su cargo</label>${chk('uGroups',gs.map(g=>[g.id,`${esc(school(g.schoolId)?.name||'')} · ${esc(g.name)}`]),edit?.groupIds||[])}`
-    :r==='tutor'?`<label>Niños a su cargo</label>${chk('uKids',ks.map(({k,g})=>[k.id,`${avatar(k.avatar,24)} ${esc(k.name)} <span class="muted">(${esc(g.name)})</span>`]),edit?.kidIds||[])}`
+    :r==='estudiante'?`<label for="uStudent">Estudiante (centro y grupo)</label><select id="uStudent"><option value="">Seleccionar</option>${ks.filter(({k})=>k.consent).map(({k,g})=>`<option value="${esc(k.id)}"${edit?.kidIds?.includes(k.id)?' selected':''}>${esc(school(g.schoolId)?.name||'')} · ${esc(g.name)} · ${esc(k.name)}</option>`).join('')}</select><p class="note">Requiere consentimiento registrado. Acceso individual de solo lectura.</p>`:r==='tutor'?`<label>Niños a su cargo</label>${chk('uKids',ks.map(({k,g})=>[k.id,`${avatar(k.avatar,24)} ${esc(k.name)} <span class="muted">(${esc(g.name)})</span>`]),edit?.kidIds||[])}`
     :'<p class="muted">El administrador ve y gestiona toda la app.</p>';
   const visible=S.users.filter(x=>!dir||(x.role==='profesor'&&(x.groupIds||[]).some(id=>gs.some(g=>g.id===id)))||(x.role==='tutor'&&(x.kidIds||[]).some(id=>ks.some(o=>o.k.id===id)))||x.id===u.id);
   $('uEmailBox').hidden=CLOUD;$('uNote').hidden=CLOUD;$('uSave').textContent=$('uId').value?'Guardar cambios':CLOUD?'Crear código de invitación':'Agregar usuario';
   $('invList').innerHTML=CLOUD&&S.invites?.length?`<h3 style="margin:0 0 6px">Códigos pendientes</h3>`+S.invites.filter(i=>!i.used_by).map(i=>`<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(i.code)}</strong> · ${esc(i.name)}<div class="muted">${ROLE[i.role]}</div></div><button type="button" class="ghost" data-di="${esc(i.code)}">Anular</button></div>`).join('')+'<div style="height:16px"></div>':'';
-  $('uList').innerHTML=['admin','director','profesor','tutor'].map(rl=>{const xs=visible.filter(x=>x.role===rl);if(!xs.length)return '';return `<h3 style="margin:14px 0 6px">${ROLE[rl]}</h3>`+xs.map(x=>{const sc=x.role==='director'?esc(school(x.schoolId)?.name||'Sin centro'):x.role==='profesor'?(x.groupIds||[]).map(id=>esc(groupOf(id)?.name||'')).join(', ')||'Sin grupos':x.role==='tutor'?(x.kidIds||[]).map(id=>esc(kidOf(id)?.name||'')).join(', ')||'Sin niños':'Toda la app';return `<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(x.name)}</strong>${x.id===u.id?' <span class="pill mod">tú</span>':''}<div class="muted">${sc}</div></div><button type="button" class="ghost" data-eu="${esc(x.id)}">Editar</button></div>`}).join('')}).join('');
+  $('uList').innerHTML=['admin','director','profesor','tutor','estudiante'].map(rl=>{const xs=visible.filter(x=>x.role===rl);if(!xs.length)return '';return `<h3 style="margin:14px 0 6px">${ROLE[rl]}</h3>`+xs.map(x=>{const sc=x.role==='director'?esc(school(x.schoolId)?.name||'Sin centro'):x.role==='profesor'?(x.groupIds||[]).map(id=>esc(groupOf(id)?.name||'')).join(', ')||'Sin grupos':['tutor','estudiante'].includes(x.role)?(x.kidIds||[]).map(id=>esc(kidOf(id)?.name||'')).join(', ')||'Sin niños':'Toda la app';return `<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(x.name)}</strong>${x.id===u.id?' <span class="pill mod">tú</span>':''}<div class="muted">${sc}</div></div><button type="button" class="ghost" data-eu="${esc(x.id)}">Editar</button></div>`}).join('')}).join('');
 }
 function applyRole(){const ta=document.querySelector('#tabs a[href="#estaciones"]');if(ta)ta.textContent=role()==='tutor'?'Estaciones en casa':'Estaciones QR';
   const show={inicio:true,familia:role()==='tutor',estaciones:can.stations(),clases:can.classes(),panel:can.panel(),registrar:can.register(),semana:can.week(),perfiles:role()!=='director',centros:can.centros(),observar:can.observe(),catalogo:true,exportar:can.exportar(),usuarios:can.users()};
@@ -868,9 +863,7 @@ function renderStations(){
   $('stList').innerHTML=sts.length?sts.map(s=>{const n=S.checkins.filter(c=>c.stationId===s.id&&c.date===today0).length;return `<div class="st-row"><div><strong>${esc(s.name)}</strong><div class="muted">${esc(GAME[s.game]?.name||s.game)} · ${s.minutes} min por turno · ${n} pasadas hoy${s.active?'':' · inactiva'}</div></div><div class="row"><button type="button" data-open="${esc(s.id)}"${s.active?'':' disabled'}>Abrir modo estación</button><button type="button" class="ghost" data-tog="${esc(s.id)}">${s.active?'Desactivar':'Activar'}</button></div></div>`}).join(''):(home?'<p class="muted">Todavía no tienes estaciones en casa.</p>':'<p class="muted">Todavía no hay estaciones en este centro.</p>');
   $('fSt').hidden=!home&&!sc;$('stName').placeholder=home?'Cuerda en el patio':'Cuerdas junto a la cancha';
   if(!$('stGame').options.length)$('stGame').innerHTML=CAT.filter(x=>Math.max(...x.v)>=MOD).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
-  const kids=home?S.kids.filter(k=>k.active&&(me().kidIds||[]).includes(k.id)):g?(role()==='director'?[]:kidsIn(g.id)):[];
-  $('cnTitle').textContent=home?'Carnés de mis hijos':g?`Carnés de ${g.name}`:'Carnés';
-  $('carnets').innerHTML=role()==='director'?'<p class="muted">Los carnés los imprime el profesor del grupo.</p>':kids.length?kids.map(k=>`<div class="carnet">${avatar(k.avatar,40)}<b>${esc(k.name)}</b><small>${esc(groupOf(k.groupId)?.name||'')} · ${esc(school(groupOf(k.groupId)?.schoolId)?.name||'')}</small>${qrSvg(carnetCode(k))}</div>`).join(''):'<p class="muted">'+(home?'No tienes hijos vinculados todavía.':'Este grupo no tiene niños.')+'</p>';
+
 }
 const db2={
   async addStation(d){if(CLOUD){const r=await ok(sb.from('stations').insert({school_id:d.schoolId,owner_id:d.ownerId||null,name:d.name,game:d.game,minutes:d.minutes}).select().single());d.id=r.id}else d.id=uid();d.active=true;S.stations.push(d)},
@@ -985,7 +978,7 @@ $('fxBody').addEventListener('submit',ev=>{if(ev.target.id!=='fClass')return;ev.
   const e={groupId:g.id,date:$('cDate').value,game:$('cGame').value,min,absent:clAbsent.filter(a=>kidsIn(g.id).some(k=>k.id===a)),kind:'clase',unitId:f.u||null,lessonId:f.id};
   act(async()=>{await db.addEntry(e);clAbsent=[]},'Clase registrada: cuenta para los METs y el programa MEP')});
 $('tTest').innerHTML=TESTS.map(t=>`<option value="${t.id}">${t.name} (${t.unit})</option>`).join('');
-$('fTest').addEventListener('submit',ev=>{ev.preventDefault();const k=kidOf(curKid);if(!k)return;const value=+$('tVal').value;if(!(value>=0))return;
+$('fTest').addEventListener('submit',ev=>{ev.preventDefault();const k=kidOf(curKid);if(!k||!can.editKids())return;const value=+$('tVal').value;if(!(value>=0))return;
   act(async()=>{await db2.addTest({kidId:k.id,test:$('tTest').value,value,date:today});$('tVal').value=''},'Prueba guardada')});
 
 /* --- inicio de sesión --- */
@@ -1049,14 +1042,14 @@ $('tRecent').addEventListener('click',ev=>{const id=ev.target.dataset?.del;if(!i
 $('wPrev').addEventListener('click',()=>{wStart=addDays(wStart,-7);lastLit=-1;renderWeek();renderProfiles()});
 $('wNext').addEventListener('click',()=>{wStart=addDays(wStart,7);lastLit=-1;renderWeek();renderProfiles()});
 $('pList').addEventListener('click',ev=>{const b=ev.target.closest('[data-k]');if(!b)return;curKid=b.dataset.k;renderProfiles();if(innerWidth<700)$('pCard').scrollIntoView({behavior:'smooth'})});
-$('pAvatar').addEventListener('click',()=>{const k=kidOf(curKid);if(!k)return;act(()=>db.updKid(k,{avatar:(k.avatar+1)%AV.length}))});
+$('pAvatar').addEventListener('click',()=>{const k=kidOf(curKid);if(!k||role()==='estudiante')return;act(()=>db.updKid(k,{avatar:(k.avatar+1)%AV.length}))});
 $('fKid').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g)return;const name=$('nName').value.trim(),age=Math.round(+$('nAge').value);if(!name)return;if(!(age>=6&&age<=17))return toast('Edad entre 6 y 17 años');
   act(async()=>{const k=await db.addKid({name,age,avatar:Math.floor(Math.random()*AV.length),groupId:g.id,consent:false,active:true});curKid=k.id;$('nName').value=''},'Perfil creado')});
-$('fEdit').addEventListener('submit',ev=>{ev.preventDefault();const k=kidOf(curKid);if(!k)return;const age=Math.round(+$('eAge').value);if(!(age>=6&&age<=17))return toast('Edad entre 6 y 17 años');
+$('fEdit').addEventListener('submit',ev=>{ev.preventDefault();const k=kidOf(curKid);if(!k||role()==='estudiante')return;const age=Math.round(+$('eAge').value);if(!(age>=6&&age<=17))return toast('Edad entre 6 y 17 años');
   if(!can.editKids())return act(()=>db.updKid(k,{consent:$('eConsent').checked}),'Consentimiento guardado');
   const d={name:$('eName').value.trim()||k.name,age,consent:$('eConsent').checked,groupId:$('eGroup').value};
   act(async()=>{await db.updKid(k,d);if(d.groupId!==curGroup){curGroup=d.groupId;curSchool=groupOf(d.groupId).schoolId}},'Perfil guardado')});
-$('eOff').addEventListener('click',()=>{const k=kidOf(curKid);if(!k)return;act(async()=>{await db.updKid(k,{active:false});curKid=''},'Niño dado de baja; su historial se conserva')});
+$('eOff').addEventListener('click',()=>{const k=kidOf(curKid);if(!k||!can.editKids())return;act(async()=>{await db.updKid(k,{active:false});curKid=''},'Niño dado de baja; su historial se conserva')});
 function resetSchool(){$('sId').value='';$('sName').value='';$('sCanton').value='';$('sKind').value='Escuela';$('sSave').textContent='Agregar centro'}
 function resetGroup(){$('gId').value='';$('gName').value='';mascotSel=3;$('gSave').textContent='Agregar grupo';renderCentros()}
 $('fSchool').addEventListener('submit',ev=>{ev.preventDefault();const d={name:$('sName').value.trim(),kind:$('sKind').value,canton:$('sCanton').value.trim()};const id=$('sId').value;
@@ -1073,14 +1066,14 @@ $('uSel').addEventListener('change',()=>{S.session=$('uSel').value;curKid='';cur
 $('uRole').addEventListener('change',renderUsers);
 function resetUser(){$('uId').value='';$('uName').value='';$('uEmail').value='';$('uRole').value='tutor';$('uTitle').textContent=CLOUD?'Invitar a una persona':'Nuevo usuario';$('uDel').hidden=true;renderUsers()}
 $('uNew').addEventListener('click',resetUser);
-$('uList').addEventListener('click',ev=>{const id=ev.target.dataset?.eu;if(!id)return;const x=S.users.find(u=>u.id===id);$('uId').value=x.id;$('uName').value=x.name;$('uEmail').value=x.email||'';$('uRole').value=x.role;$('uTitle').textContent='Editar usuario';$('uDel').hidden=x.id===S.session;renderUsers();$('uName').focus()});
-$('invList').addEventListener('click',ev=>{const c=ev.target.dataset?.di;if(!c)return;act(async()=>{await ok(sb.from('invitations').delete().eq('code',c));S.invites=S.invites.filter(i=>i.code!==c)},'Código anulado')});
+$('uList').addEventListener('click',ev=>{const id=ev.target.dataset?.eu;if(!can.users()||!id)return;const x=S.users.find(u=>u.id===id);$('uId').value=x.id;$('uName').value=x.name;$('uEmail').value=x.email||'';$('uRole').value=x.role;$('uTitle').textContent='Editar usuario';$('uDel').hidden=x.id===S.session;renderUsers();$('uName').focus()});
+$('invList').addEventListener('click',ev=>{const c=ev.target.dataset?.di;if(!can.users()||!c)return;act(async()=>{await ok(sb.from('invitations').delete().eq('code',c));S.invites=S.invites.filter(i=>i.code!==c)},'Código anulado')});
 const appUrl=()=>location.origin+location.pathname;
-$('fUser').addEventListener('submit',ev=>{ev.preventDefault();const r=$('uRole').value;if(role()==='director'&&!['tutor','profesor'].includes(r))return toast('Un director solo agrega profesores y tutores');
+$('fUser').addEventListener('submit',ev=>{ev.preventDefault();const r=$('uRole').value;if(!can.users())return toast('Solo el administrador gestiona usuarios');
   const d={name:$('uName').value.trim(),email:$('uEmail').value.trim(),role:r,schoolId:undefined,groupIds:undefined,kidIds:undefined};
   const vals=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value);
   if(r==='director'){d.schoolId=$('uSchool')?.value;if(!d.schoolId)return toast('Primero crea una escuela o colegio')}
-  if(r==='profesor')d.groupIds=vals('uGroups');if(r==='tutor')d.kidIds=vals('uKids');
+  if(r==='profesor'){d.groupIds=vals('uGroups');if(!d.groupIds.length)return toast('Selecciona al menos un grupo')}if(r==='tutor'){d.kidIds=vals('uKids');if(!d.kidIds.length)return toast('Selecciona al menos un estudiante')}if(r==='estudiante'){const k=kidOf($('uStudent')?.value);if(!k?.consent||!k.active)return toast('Selecciona un estudiante activo con consentimiento');d.kidIds=[k.id];if(CLOUD)return toast('La cuenta real de estudiante aún requiere habilitación segura en el servidor')}
   const id=$('uId').value,x=S.users.find(u=>u.id===id);
   if(x&&x.role==='admin'&&r!=='admin'&&S.users.filter(u=>u.role==='admin').length<2)return toast('Debe quedar al menos un administrador');
   if(!CLOUD){if(x)Object.assign(x,d);else S.users.push({id:uid(),...d});save();resetUser();renderAll();return toast('Usuario guardado')}
@@ -1089,7 +1082,7 @@ $('fUser').addEventListener('submit',ev=>{ev.preventDefault();const r=$('uRole')
     S.invites=[inv,...(S.invites||[])];$('invBox').hidden=false;$('invCode').textContent=inv.code;
     $('invMsg').textContent=`Hola ${d.name}: te invito a AVATAR como ${ROLE[r].toLowerCase()}. Entra a ${appUrl()}, toca «Tengo un código», escribe el código ${inv.code} y crea tu contraseña.`;resetUser()},'Código creado')});
 $('invCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('invMsg').textContent);toast('Mensaje copiado')}catch(e){toast('Selecciona el texto y cópialo')}});
-$('uDel').addEventListener('click',()=>{const id=$('uId').value,x=S.users.find(u=>u.id===id);if(!x||x.id===S.session)return;if(x.role==='admin'&&S.users.filter(u=>u.role==='admin').length<2)return toast('Debe quedar al menos un administrador');
+$('uDel').addEventListener('click',()=>{const id=$('uId').value,x=S.users.find(u=>u.id===id);if(!can.users()||!x||x.id===S.session)return;if(x.role==='admin'&&S.users.filter(u=>u.role==='admin').length<2)return toast('Debe quedar al menos un administrador');
   if(CLOUD)return act(async()=>{await ok(sb.rpc('remove_user',{p_user:id}));S.users=S.users.filter(u=>u.id!==id);resetUser()},'Acceso eliminado');
   S.users=S.users.filter(u=>u.id!==id);save();resetUser();renderAll();toast('Usuario eliminado')});
 $('xReset').addEventListener('click',()=>{$('xConfirm').hidden=false});
@@ -1125,13 +1118,13 @@ const VIEWS=['inicio','familia','panel','registrar','estaciones','clases','seman
 function renderHome(show){
  const rl=role();
  $('homeTitle').textContent='Tu espacio · '+(ROLE[rl]||'AVATAR');
- $('homeIntro').textContent=({admin:'Gestiona los centros educativos, los accesos y el seguimiento del programa.',director:'Consulta la actividad registrada y organiza la gestión de tu centro educativo.',profesor:'Registra el movimiento, prepara tus clases y acompaña el progreso de tus estudiantes.',tutor:'Acompaña el desarrollo físico y la actividad de tus hijos desde casa.'})[rl]||'';
+ $('homeIntro').textContent=({admin:'Gestiona los centros educativos, los accesos y el seguimiento del programa.',director:'Consulta la actividad registrada y organiza la gestión de tu centro educativo.',profesor:'Registra el movimiento, prepara tus clases y acompaña el progreso de tus estudiantes.',tutor:'Acompaña el desarrollo físico y la actividad de tus hijos desde casa.',estudiante:'Consulta tu avatar, tu carné digital y tu progreso personal.'})[rl]||'';
  $('homeMode').textContent=CLOUD?'Cuenta conectada · acceso según tu rol':'Demostración · datos locales de este navegador';
  const items={
  familia:['HOME','Actividad en familia','Consulta tus hijos y las actividades en casa.'],registrar:['MOVE','Registrar recreo','Registra juegos, asistencia y minutos de actividad.'],
  estaciones:['MOVE',rl==='tutor'?'Estaciones en casa':'Estaciones QR','Accede al registro de actividades por estación.'],
  clases:['LEARN','Educación Física','Consulta unidades, fichas y evaluaciones.'],
- perfiles:['EVOLVE','Trayectoria y perfiles','Consulta el desarrollo y las capacidades físicas.'],
+ perfiles:['EVOLVE',rl==='estudiante'?'Mi perfil y carné':'Trayectoria y perfiles','Consulta el desarrollo y las capacidades físicas.'],
  semana:['MOVE','Semana y mapa','Explora el sendero y los registros semanales.'],
  panel:['INTELLIGENCE','Indicadores','Consulta la actividad y los resultados registrados.'],
  centros:['ADMIN','Escuelas y grupos','Gestiona la organización educativa.'],
@@ -1139,14 +1132,14 @@ function renderHome(show){
  observar:['INTELLIGENCE','Observación SOPLAY','Registra observaciones de las áreas de juego.'],
  catalogo:['MOVE','Catálogo','Consulta las actividades y sus referencias de esfuerzo.'],
  exportar:['INTELLIGENCE','Exportar datos','Accede a los registros exportables disponibles.']};
- const order=({admin:['panel','centros','usuarios','registrar','clases'],director:['panel','centros','usuarios','semana'],profesor:['registrar','clases','estaciones','perfiles','semana'],tutor:['familia','perfiles','estaciones','catalogo']})[rl]||[];
+ const order=({admin:['panel','centros','usuarios','registrar','clases'],director:['panel','centros','usuarios','semana'],profesor:['registrar','clases','estaciones','perfiles','semana'],tutor:['familia','perfiles','estaciones','catalogo'],estudiante:['perfiles','catalogo']})[rl]||[];
  $('homeActions').innerHTML=[...new Set([...order,...Object.keys(items)])].filter(k=>show[k]).map(k=>{const [m,t,d]=items[k];return '<a class="homeaction" href="#'+k+'"><span class="module">'+m+'</span><strong>'+t+'</strong><span class="muted">'+d+'</span><span class="arrow">Abrir →</span></a>'}).join('');
 }
 function route(){if($('tabs').hidden)return;const show=applyRole();let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'';if(!show[v])v='inicio';
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  document.querySelector('.ctx').hidden=['inicio','familia','catalogo','centros','usuarios','panel'].includes(v)||role()==='tutor';if(v!=='estaciones')stopKiosk();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
-  if(v==='inicio')renderHome(show);if(v==='familia')renderFamily();if(v==='semana'){lastLit=-1;renderWeek()}if(v==='panel')renderPanel();if(v==='clases')renderClases();if(v==='estaciones')renderStations()}
+  document.querySelector('.ctx').hidden=['inicio','familia','catalogo','centros','usuarios','panel'].includes(v)||['tutor','estudiante'].includes(role());if(v!=='estaciones')stopKiosk();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+  if(v==='perfiles')renderProfiles();if(v==='inicio')renderHome(show);if(v==='familia')renderFamily();if(v==='semana'){lastLit=-1;renderWeek()}if(v==='panel')renderPanel();if(v==='clases')renderClases();if(v==='estaciones')renderStations()}
 window.addEventListener('hashchange',route);
 const mapObs=new ResizeObserver(()=>{if(!$('v-semana').hidden&&G()){const l=lastLit;lastLit=-1;drawMap(Math.max(0,l),G())}if(!$('v-panel').hidden&&lastSeries.length)drawTrend(lastSeries)});mapObs.observe($('map'));mapObs.observe($('dChart'));
 renderCat();
