@@ -1,9 +1,20 @@
-# Cazadora de METs (app principal)
+# AVATAR (app principal)
 
-Desde 2026-11-29 la app publicada en la raíz (`index.html`) es **Cazadora de METs**: juego escolar de recreo donde el docente registra por grupo, cada niño tiene su avatar de un animal de Costa Rica y la mascota del grupo avanza por un sendero que se ilumina en silencio. Valores METy del Compendio juvenil 2018 y reglas de Aethlos MET (moderado desde 4 METy, vigoroso desde 6, meta OMS de 60 min/día).
+Desde 2026-11-29 la app publicada en la raíz (`index.html`) es **AVATAR** (antes Cazadora de METs): juego escolar de recreo donde el docente registra por grupo, cada niño tiene su avatar de un animal de Costa Rica y la mascota del grupo avanza por un sendero que se ilumina en silencio. Valores METy del Compendio juvenil 2018 y reglas de Aethlos MET (moderado desde 4 METy, vigoroso desde 6, meta OMS de 60 min/día).
 
 - Abrir `index.html` en el navegador; no requiere servidor. Trae un grupo de ejemplo con datos ficticios.
-- Datos solo en el navegador (localStorage) por ahora.
+- Estructura: escuela o colegio → grupo → perfil de cada niño (nombre o código, edad, avatar, consentimiento del encargado e historial). Cada niño usa el METy de su propia banda de edad.
+- Usuarios con rol: administrador (toda la app), director (su centro, sin perfiles individuales), profesor (sus grupos) y padre o tutor (solo sus hijos). «Entrar como» simula el inicio de sesión.
+- **Nube (Supabase, plan gratis):** en GitHub Pages la app pide iniciar sesión. Cada persona entra con correo y contraseña después de usar un código de invitación que crea el administrador o el director. La seguridad por rol vive en la base de datos (Row Level Security), no solo en la pantalla. Proyecto `cazadora-mets`.
+- **Modo demostración:** el botón «Probar la demostración» (o `?demo`) usa datos ficticios guardados solo en el navegador.
+- **Registro rápido:** «Guardar igual que el último» registra el recreo de hoy con un toque, con opción de deshacer; juegos frecuentes y minutos predefinidos.
+- **Panel:** para director, profesor y administrador: minutos activos por niño al día por semana, aporte a la meta de 60, días con registro, participación y CSV. Los grupos con menos de 5 niños se ocultan.
+- **Estaciones QR:** cada niño tiene un carné imprimible con QR. En cada estación del patio un celular o tablet en modo estación lee el carné con la cámara y registra los minutos del juego de esa estación, sin sonido. Hay respaldo manual sin cámara.
+- **Estaciones en casa:** el padre, la madre o el tutor crea sus propias estaciones y lee el carné de sus hijos con su celular. Esos minutos suman al perfil del niño (meta diaria de 60) pero no entran en las cifras escolares ni en el panel del MEP.
+- **Clases de Educación Física y programa del MEP:** cada grupo tiene su grado (1.° a 12.°). La app muestra las unidades del MEP por trimestre (`mep.json`, 32 unidades de 1.° a 11.°) y las fichas de ABC Human (`fichas.json`, 676 fichas de 6 a 18 años) con teoría, práctica y evaluación. El profesor registra cada clase (cuenta como minutos activos y METs) y evalúa con la rúbrica.
+- **Escalones y capacidades:** 4 escalones por año escolar (48 en total). Un escalón se supera con 3 de cada 4 fichas evaluadas como competente o consolidada. El perfil muestra capacidades, pruebas físicas y evaluación de unidades MEP; el padre o tutor lo ve en solo lectura.
+- Edades de 6 a 21 años. De 18 en adelante se usa provisionalmente el valor METy de 16–17 (pendiente: valores de adulto).
+- Nombres de juegos y avatares neutrales para uso internacional (Fútbol, Atrapadas, Quemados, Coatí, Tapir, Guacamaya).
 
 ## ABC Human (versión anterior)
 
