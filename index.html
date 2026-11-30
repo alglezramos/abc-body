@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cazadora de METs</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: cálido y escolar, pero serio en los números para el docente.
@@ -39,7 +40,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.k
 .kid.off{text-decoration:line-through;opacity:.45}.av{flex:none;display:block}
 .avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:8px}.avgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);padding:8px 4px;font-size:13px;font-weight:600}.avgrid small{color:var(--soft);font-weight:400}
 .mascots{display:flex;flex-wrap:wrap;gap:6px}.mascots button{background:var(--bg);border:2px solid var(--line);padding:4px;min-height:48px}.mascots button[aria-pressed=true]{border-color:var(--sun);background:var(--panel)}
-.big{font-family:"Baloo 2";font-size:clamp(40px,7vw,60px);line-height:1;font-weight:800}
+.big{font-family:"Baloo 2",Nunito,system-ui,sans-serif;font-size:clamp(40px,7vw,60px);line-height:1;font-weight:800}
 .muted{color:var(--soft);font-size:14px}
 .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
 .lig{background:light-dark(#e8eaf3,#2a3166)}.mod{background:light-dark(#dff3e8,#174a33)}.vig{background:var(--sun);color:var(--sunink)}
@@ -58,6 +59,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .avbtn{background:transparent;padding:0;border-radius:50%;min-height:0}
 .avgrid button[aria-current=true]{border-color:var(--sun);background:var(--panel)}
 [hidden]{display:none!important}
+.demo-tag{font-size:13px;opacity:.85}button.light{background:#fff;color:var(--brand);min-height:40px;padding:6px 14px}
+.login{max-width:520px;margin:20px auto}.seg{margin:8px 0 4px}.seg button[aria-pressed=true]{background:var(--brand);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.chips button{background:var(--bg);color:var(--ink);border:1.5px solid var(--line);min-height:40px;padding:6px 12px;font-weight:600}.chips button[aria-pressed=true]{border-color:var(--brand);background:var(--panel)}
+.quick{background:var(--bg);border:1.5px dashed var(--line);border-radius:14px;padding:12px;margin:8px 0 4px}.quick:empty{display:none}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}.kpi{background:var(--panel);border-radius:16px;padding:16px}.kpi b{display:block;font-family:"Baloo 2",Nunito,system-ui,sans-serif;font-size:clamp(30px,5vw,40px);line-height:1.05}
+.heat td.c{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.heat td.c span{display:inline-block;min-width:3.2em;padding:2px 6px;border-radius:8px}
+.invite{background:var(--bg);border:2px solid var(--sun);border-radius:14px;padding:14px;margin-bottom:16px}
 @keyframes glow{from{opacity:.35}to{opacity:1}}
 .lit{animation:glow 1.2s ease-out}
 @media(prefers-reduced-motion:reduce){.lit{animation:none}.toast{transition:none}}
@@ -69,9 +77,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 <header>
   <h1>Cazadora de METs</h1>
   <p>Cada niño tiene su perfil, pertenece a un grupo y cada grupo a una escuela o colegio. El docente registra el recreo en un minuto y el sendero se ilumina en silencio.</p>
-  <div class="who"><label for="uSel">Entrar como</label><select id="uSel"></select></div>
+  <div class="who" id="whoDemo"><label for="uSel">Entrar como</label><select id="uSel"></select><span class="demo-tag" id="demoTag">Modo demostración: datos solo en este navegador</span><button type="button" class="light" id="goCloud" hidden>Entrar con mi cuenta</button></div>
+  <div class="who" id="whoCloud" hidden><span id="meName"></span><button type="button" class="light" id="logout">Salir</button></div>
   <nav id="tabs">
     <a href="#registrar">Registrar recreo</a>
+    <a href="#panel">Panel</a>
     <a href="#semana">Semana y mapa</a>
     <a href="#perfiles">Perfiles</a>
     <a href="#centros">Escuelas y grupos</a>
@@ -82,6 +92,25 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
   </nav>
 </header>
 <main>
+<section id="v-login" hidden>
+  <div class="card login">
+    <h2 id="lTitle">Entrar</h2>
+    <div class="row seg" role="tablist">
+      <button type="button" class="ghost" data-lm="in" aria-pressed="true">Ya tengo cuenta</button>
+      <button type="button" class="ghost" data-lm="code" aria-pressed="false">Tengo un código</button>
+      <button type="button" class="ghost" data-lm="admin" aria-pressed="false" hidden id="lmAdmin">Soy el primer administrador</button>
+    </div>
+    <form id="fLogin">
+      <div id="lNameBox" hidden><label for="lName">Tu nombre</label><input id="lName" autocomplete="name"></div>
+      <div id="lCodeBox" hidden><label for="lCode">Código de invitación</label><input id="lCode" autocomplete="off" style="text-transform:uppercase;letter-spacing:.12em" maxlength="12"></div>
+      <div id="lCred"><label for="lEmail">Correo</label><input id="lEmail" type="email" autocomplete="email" required>
+      <label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" minlength="6" required></div>
+      <p class="muted" id="lHelp"></p>
+      <div class="row" style="margin-top:12px"><button type="submit" id="lGo">Entrar</button><button type="button" class="ghost" id="lDemo">Probar la demostración</button></div>
+      <p class="flag" id="lErr" role="alert"></p>
+    </form>
+  </div>
+</section>
 <div class="row ctx" style="margin-bottom:16px">
   <label for="cSchool" class="sr">Escuela o colegio</label><select id="cSchool" aria-label="Escuela o colegio"></select>
   <label for="cGroup" class="sr">Grupo</label><select id="cGroup" aria-label="Grupo"></select>
@@ -91,10 +120,12 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
   <div class="grid">
     <form class="card" id="fReg">
       <h2>Registrar recreo</h2>
+      <div class="quick" id="quick"></div>
       <label for="rDate">Fecha</label><input id="rDate" type="date" required>
-      <label for="rGame">Juego</label><select id="rGame"></select>
+      <label for="rGame">Juego</label><div class="chips" id="rTop"></div><select id="rGame"></select>
       <div id="rGameInfo" class="muted"></div>
-      <label for="rMin">Minutos jugados</label><input id="rMin" type="number" min="1" max="120" value="20" required inputmode="numeric">
+      <label for="rMin">Minutos jugados</label>
+      <div class="row" style="flex-wrap:nowrap"><input id="rMin" type="number" min="1" max="120" value="20" required inputmode="numeric" style="max-width:110px"><div class="chips" id="rMinChips"><button type="button" data-min="10">10</button><button type="button" data-min="15">15</button><button type="button" data-min="20">20</button><button type="button" data-min="30">30</button></div></div>
       <label>Asistencia: toca a quien no jugó</label>
       <div class="kids" id="rKids"></div>
       <p class="muted" id="rCount"></p>
@@ -103,8 +134,22 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
     <div class="card">
       <h2>Últimos registros</h2>
       <div class="scroll"><table class="stack" id="tRecent"><thead><tr><th>Fecha</th><th>Juego</th><th class="n">Min</th><th class="n">Jugaron</th><th></th></tr></thead><tbody></tbody></table></div>
-      <p class="note">Los datos se guardan solo en este navegador. Para varios docentes o centros hará falta una base compartida.</p>
+      <p class="note" id="regNote">Modo demostración: los datos se guardan solo en este navegador.</p>
     </div>
+  </div>
+</section>
+
+<section id="v-panel" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px">
+    <h2 style="margin:0" id="dTitle">Panel</h2>
+    <div class="row"><select id="dSchool" aria-label="Centro" style="width:auto"></select><select id="dWeeks" aria-label="Semanas" style="width:auto"><option value="4">4 semanas</option><option value="6" selected>6 semanas</option><option value="8">8 semanas</option><option value="12">12 semanas</option></select></div>
+  </div>
+  <div class="kpis" id="dKpis"></div>
+  <div class="card" style="margin-top:20px"><h3 id="dChartTitle">Minutos activos por niño al día, por semana</h3><div class="fig" id="dChart" style="min-height:260px"></div><p class="muted">Línea punteada: meta OMS de 60 minutos diarios. El recreo es solo una parte de esa meta.</p></div>
+  <div class="card" style="margin-top:20px"><h3>Por grupo</h3><div class="scroll"><table id="dTable"></table></div>
+    <p class="note">Valor de cada celda: minutos activos promedio por niño al día en esa semana. Los grupos con menos de 5 niños no se muestran ni entran en los promedios. «Días con registro» cuenta lunes a viernes con recreo o marcados sin recreo.</p>
+    <div class="row" style="margin-top:12px"><button type="button" class="ghost" id="dCsv">Copiar CSV del panel</button></div>
+    <textarea id="dOut" readonly hidden style="margin-top:12px;min-height:160px;font-size:13px"></textarea>
   </div>
 </section>
 
@@ -182,7 +227,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
         <label for="sName">Nombre</label><input id="sName" required placeholder="Escuela Los Ángeles">
         <div class="row" style="align-items:flex-end">
           <div style="flex:1 1 140px"><label for="sKind">Tipo</label><select id="sKind"><option>Escuela</option><option>Colegio</option></select></div>
-          <div style="flex:2 1 160px"><label for="sCanton">Cantón</label><input id="sCanton" placeholder="Santa Ana"></div>
+          <div style="flex:2 1 160px"><label for="sCanton">Ciudad o municipio</label><input id="sCanton" placeholder="Santa Ana"></div>
         </div>
         <div class="row" style="margin-top:12px"><button type="submit" id="sSave">Agregar centro</button><button type="button" class="ghost" id="sNew">Nuevo</button></div>
       </form>
@@ -243,13 +288,15 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
       <h2 id="uTitle">Nuevo usuario</h2>
       <input type="hidden" id="uId">
       <label for="uName">Nombre</label><input id="uName" required placeholder="María Pérez">
-      <label for="uEmail">Correo (opcional, para invitarlo cuando haya inicio de sesión)</label><input id="uEmail" type="email" placeholder="correo@ejemplo.com">
+      <div id="uEmailBox"><label for="uEmail">Correo (opcional)</label><input id="uEmail" type="email" placeholder="correo@ejemplo.com"></div>
       <label for="uRole">Rol</label>
       <select id="uRole"><option value="tutor">Padre, madre o tutor</option><option value="profesor">Profesor</option><option value="director">Director</option><option value="admin">Administrador</option></select>
       <div id="uScope"></div>
       <div class="row" style="margin-top:14px"><button type="submit" id="uSave">Agregar usuario</button><button type="button" class="ghost" id="uNew">Nuevo</button><button type="button" class="ghost" id="uDel" hidden>Eliminar</button></div>
     </form>
     <div class="card">
+      <div id="invBox" hidden class="invite"><h3>Código creado</h3><p class="big" id="invCode" style="letter-spacing:.08em"></p><p id="invMsg"></p><button type="button" id="invCopy">Copiar mensaje</button></div>
+      <div id="invList"></div>
       <h2>Usuarios y permisos</h2>
       <div id="uList"></div>
       <table style="margin-top:16px;font-size:14px"><thead><tr><th>Rol</th><th>Qué puede hacer</th></tr></thead><tbody>
@@ -258,7 +305,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
         <tr><td><strong>Profesor</strong></td><td>Sus grupos: registra recreos, crea y edita perfiles de niños, observa y exporta.</td></tr>
         <tr><td><strong>Padre o tutor</strong></td><td>Solo el perfil de sus hijos: avance semanal, avatar y consentimiento.</td></tr>
       </tbody></table>
-      <p class="note">Prototipo: «Entrar como» simula el inicio de sesión en este navegador. Para usarlo con varias personas hace falta un servidor con cuentas reales y contraseñas.</p>
+      <p class="note" id="uNote">Modo demostración: «Entrar como» simula el inicio de sesión. Con cuentas reales, cada persona entra con su correo y contraseña después de usar su código de invitación.</p>
     </div>
   </div>
 </section>
@@ -276,17 +323,17 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 <script>
 {
 const CAT=[
-['mejenga','Mejenga','Soccer, game','65480',[7.7,8.1,8.4,8.7]],
+['mejenga','Fútbol (partido)','Soccer, game','65480',[7.7,8.1,8.4,8.7]],
 ['kickball','Kickball','Kickball, continuous movement','65300',[8.2,8.3,8.4,8.6]],
-['quedo-vig','Quedó a toda velocidad','Playing tag, vigorous','10460',[7.4,7.6,7.8,7.9]],
+['quedo-vig','Atrapadas a toda velocidad','Playing tag, vigorous','10460',[7.4,7.6,7.8,7.9]],
 ['obstaculos','Circuito de obstáculos','Obstacle/locomotor course, vigorous','10400',[7.2,7.4,7.6,7.7]],
 ['cuerda','Saltar cuerda','Jump rope','10260',[6.9,7.1,7.2,7.4]],
 ['relevos','Carrera de relevos','Relay','10480',[6.8,6.9,7.1,7.3]],
 ['basket','Baloncesto (partido)','Basketball, game','65100',[6.7,7.0,7.2,7.5]],
 ['congelados','Congelados','Freeze/zone tag, moderate','10180',[6.3,6.5,6.6,6.7]],
 ['rayuela','Rayuela','Hopscotch','10240',[6.3,6.5,6.7,6.8]],
-['quedo','Quedó','Playing tag, moderate','10440',[6.1,6.3,6.4,6.6]],
-['quemado','Quemado','Dodgeball type games','10140',[5.8,6.0,6.1,6.3]],
+['quedo','Atrapadas (la lleva)','Playing tag, moderate','10440',[6.1,6.3,6.4,6.6]],
+['quemado','Quemados (dodgeball)','Dodgeball type games','10140',[5.8,6.0,6.1,6.3]],
 ['tiburones','Tiburones y pececitos','Sharks and minnows','10500',[5.8,6.0,6.1,6.2]],
 ['libre','Juego libre (aros, trepar, frisbee)','Free play','10160',[5.7,5.9,6.0,6.1]],
 ['minibasket','Mini baloncesto','Mini basketball game','65140',[4.9,5.0,5.1,5.2]],
@@ -303,8 +350,8 @@ const BANDS=['6–9','10–12','13–15','16–17'];
 const band=age=>age<=9?0:age<=12?1:age<=15?2:3;
 const AV=[
  ['Tucán','#1d1d24','tucan'],['Rana','#3fbf5f','rana'],['Perezoso','#a07a55','perezoso'],['Jaguar','#f2b33d','jaguar'],
- ['Mono','#7a4b2e','mono'],['Colibrí','#22a39f','colibri'],['Tortuga','#5d9b4a','tortuga'],['Lapa','#e0433a','lapa'],
- ['Quetzal','#1f8f5a','quetzal'],['Danta','#6b6f80','danta'],['Mariposa','#3a6fe0','mariposa'],['Pizote','#b9824a','pizote']
+ ['Mono','#7a4b2e','mono'],['Colibrí','#22a39f','colibri'],['Tortuga','#5d9b4a','tortuga'],['Guacamaya','#e0433a','lapa'],
+ ['Quetzal','#1f8f5a','quetzal'],['Tapir','#6b6f80','danta'],['Mariposa','#3a6fe0','mariposa'],['Coatí','#b9824a','pizote']
 ];
 function avatar(i,size=32){
   const [name,c,k]=AV[((i%AV.length)+AV.length)%AV.length];
@@ -365,22 +412,23 @@ function migrate(o){
   return out;
 }
 function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);const o=localStorage.getItem(OLD);if(o)return migrate(JSON.parse(o))}catch(e){}return seed()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-let S=load();
+let CLOUD=false,sb=null;
+function save(){if(CLOUD)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let S={v:3,users:[],session:'',schools:[],groups:[],kids:[],entries:[],rest:[],obs:[]};
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),1800)};
 const school=id=>S.schools.find(s=>s.id===id);
 const groupOf=id=>S.groups.find(g=>g.id===id);
 const kidOf=id=>S.kids.find(k=>k.id===id);
 const kidsIn=gid=>S.kids.filter(k=>k.groupId===gid&&k.active);
+const kidCount=gid=>CLOUD&&role()==='director'?(S.counts?.[gid]??0):kidsIn(gid).length;
 const ROLE={admin:'Administrador',director:'Director',profesor:'Profesor',tutor:'Padre o tutor'};
-if(!S.users||!S.users.length){S.users=[{id:'u-admin',name:'Administrador',role:'admin'}];S.session='u-admin'}
-const me=()=>S.users.find(u=>u.id===S.session)||S.users.find(u=>u.role==='admin')||S.users[0];
+const me=()=>S.users.find(u=>u.id===S.session)||(CLOUD?null:S.users.find(u=>u.role==='admin')||S.users[0]);
 const role=()=>me()?.role||'admin';
 function scopeGroups(){const u=me();if(!u)return [];if(u.role==='admin')return S.groups;if(u.role==='director')return S.groups.filter(g=>g.schoolId===u.schoolId);if(u.role==='profesor')return S.groups.filter(g=>(u.groupIds||[]).includes(g.id));return S.groups.filter(g=>S.kids.some(k=>k.groupId===g.id&&(u.kidIds||[]).includes(k.id)))}
 function scopeSchools(){const u=me();if(u?.role==='admin')return S.schools;if(u?.role==='director')return S.schools.filter(s=>s.id===u.schoolId);const ids=new Set(scopeGroups().map(g=>g.schoolId));return S.schools.filter(s=>ids.has(s.id))}
 function scopeKids(gid){const u=me(),ks=kidsIn(gid);if(u?.role==='tutor')return ks.filter(k=>(u.kidIds||[]).includes(k.id));if(u?.role==='director')return [];return ks}
-const can={register:()=>['admin','profesor'].includes(role()),week:()=>role()!=='tutor',editKids:()=>['admin','profesor'].includes(role()),centros:()=>['admin','director'].includes(role()),users:()=>['admin','director'].includes(role()),exportar:()=>role()!=='tutor',observe:()=>['admin','profesor'].includes(role())};
-let curSchool=S.schools[0]?.id||'',curGroup=S.groups.find(g=>g.schoolId===curSchool)?.id||'',curKid='';
+const can={panel:()=>['admin','director','profesor'].includes(role()),register:()=>['admin','profesor'].includes(role()),week:()=>role()!=='tutor',editKids:()=>['admin','profesor'].includes(role()),centros:()=>['admin','director'].includes(role()),users:()=>['admin','director'].includes(role()),exportar:()=>role()!=='tutor',observe:()=>['admin','profesor'].includes(role())};
+let curSchool='',curGroup='',curKid='';
 const G=()=>groupOf(curGroup);
 
 /* --- cálculo (reglas Aethlos MET para menores, METy por edad de cada niño) --- */
@@ -406,7 +454,7 @@ function renderCtx(){
   if(!gs.some(g=>g.id===curGroup))curGroup=gs[0]?.id||'';
   $('cSchool').innerHTML=ss.length?ss.map(s=>`<option value="${esc(s.id)}">${esc(s.kind)} ${esc(s.name)}</option>`).join(''):'<option value="">Sin centros</option>';
   $('cSchool').value=curSchool;
-  $('cGroup').innerHTML=gs.length?gs.map(g=>`<option value="${esc(g.id)}">${esc(g.name)} · ${kidsIn(g.id).length} niños</option>`).join(''):'<option value="">Sin grupos</option>';
+  $('cGroup').innerHTML=gs.length?gs.map(g=>`<option value="${esc(g.id)}">${esc(g.name)} · ${kidCount(g.id)} niños</option>`).join(''):'<option value="">Sin grupos</option>';
   $('cGroup').value=curGroup;
 }
 let absent=[];
@@ -420,9 +468,17 @@ function renderReg(){
   $('tRecent').tBodies[0].innerHTML=rec.length?rec.map(e=>`<tr><td>${esc(nice(e.date))}</td><td>${esc(GAME[e.game]?.name||e.game)}</td><td class="n">${e.min}</td><td class="n">${kids.filter(k=>!e.absent.includes(k.id)).length}</td><td><button type="button" class="ghost" data-del="${esc(e.id)}" aria-label="Borrar registro">Borrar</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">Aún no hay recreos registrados.</td></tr>';
 }
 let wStart=monday(today),lastLit=-1;
-function renderWeek(){
+async function weekRPC(gid,start){
+  const {data,error}=await sb.rpc('group_week',{p_group:gid,p_start:start});if(error)throw error;
+  const days=data.map(r=>r.day),dayAct=data.map(r=>+r.active_avg||0),tot=dayAct.reduce((x,y)=>x+y,0),n=data[0]?.kids||0;
+  return {days,dayAct,per:{},indicated:data.filter(r=>r.indicated).length,avgDay:tot/7,weekPerKid:tot,mhPerKid:data.reduce((x,r)=>x+(+r.metyh_avg||0),0),schoolDays:data.slice(0,5).filter(r=>r.indicated).length,n};
+}
+let weekTok=0;
+async function renderWeek(){
   const g=G();if(!g){$('mapTitle').textContent='Sin grupo';$('map').innerHTML='';return}
-  const w=week(g.id,wStart),sc=school(g.schoolId);
+  const tok=++weekTok;let w;
+  try{w=CLOUD&&role()==='director'?await weekRPC(g.id,wStart):week(g.id,wStart)}catch(e){return toast('Error: '+e.message)}
+  if(tok!==weekTok)return;const sc=school(g.schoolId);
   $('wLabel').textContent=`${nice(w.days[0])} – ${nice(w.days[6])}`;
   $('mapTitle').textContent=`El sendero de ${g.name}`;
   const lit=Math.min(STONES,Math.floor(w.weekPerKid/STONE));
@@ -482,7 +538,7 @@ function renderCentros(){
   if(!$('gId').value)$('gSchool').value=curSchool;
   $('gMascot').innerHTML=AV.map((a,i)=>`<button type="button" data-m="${i}" aria-pressed="${i===mascotSel}" aria-label="${a[0]}">${avatar(i,36)}</button>`).join('');
   $('fSchool').hidden=role()!=='admin';$('xReset').hidden=role()!=='admin';
-  $('tree').innerHTML=scopeSchools().length?scopeSchools().map(s=>{const gs=S.groups.filter(g=>g.schoolId===s.id);return `<div class="node"><div class="row" style="justify-content:space-between"><div><strong>${esc(s.kind)} ${esc(s.name)}</strong><div class="muted">${esc(s.canton||'Cantón sin indicar')} · ${gs.length} grupos · ${gs.reduce((a,g)=>a+kidsIn(g.id).length,0)} niños</div></div>${role()==='admin'?`<button type="button" class="ghost" data-es="${esc(s.id)}">Editar</button>`:''}</div>${gs.map(g=>`<div class="row leaf" style="justify-content:space-between"><div class="row" style="flex-wrap:nowrap;gap:8px">${avatar(g.mascot??3,30)}<div><strong>${esc(g.name)}</strong><div class="muted">${kidsIn(g.id).length} niños${kidsIn(g.id).length<5?' · menos de 5: no se publica':''}</div></div></div><button type="button" class="ghost" data-eg="${esc(g.id)}">Editar</button></div>`).join('')}</div>`}).join(''):'<p class="muted">Agrega la primera escuela o colegio.</p>';
+  $('tree').innerHTML=scopeSchools().length?scopeSchools().map(s=>{const gs=S.groups.filter(g=>g.schoolId===s.id);return `<div class="node"><div class="row" style="justify-content:space-between"><div><strong>${esc(s.kind)} ${esc(s.name)}</strong><div class="muted">${esc(s.canton||'Ciudad sin indicar')} · ${gs.length} grupos · ${gs.reduce((a,g)=>a+kidCount(g.id),0)} niños</div></div>${role()==='admin'?`<button type="button" class="ghost" data-es="${esc(s.id)}">Editar</button>`:''}</div>${gs.map(g=>`<div class="row leaf" style="justify-content:space-between"><div class="row" style="flex-wrap:nowrap;gap:8px">${avatar(g.mascot??3,30)}<div><strong>${esc(g.name)}</strong><div class="muted">${kidCount(g.id)} niños${kidCount(g.id)<5?' · menos de 5: no se publica':''}</div></div></div><button type="button" class="ghost" data-eg="${esc(g.id)}">Editar</button></div>`).join('')}</div>`}).join(''):'<p class="muted">Agrega la primera escuela o colegio.</p>';
   $('sampleNote').hidden=!S.schools.some(s=>s.sample);
 }
 function renderObs(){
@@ -500,7 +556,9 @@ function renderCat(){
   $('tCat').tBodies[0].innerHTML=CAT.map(g=>`<tr><td><strong>${esc(g.name)}</strong></td><td class="muted">${esc(g.off)} · ${g.code}X</td>${g.v.map(m=>`<td class="n"><span class="pill ${level(m)[1]}">${fmt(m)}</span></td>`).join('')}</tr>`).join('');
 }
 function renderUsers(){
-  const u=me();$('uSel').innerHTML=S.users.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${ROLE[x.role]}</option>`).join('');$('uSel').value=u?.id||'';
+  const u=me();if(!u)return;
+  $('whoDemo').hidden=CLOUD;$('whoCloud').hidden=!CLOUD;$('meName').textContent=`${u.name} · ${ROLE[u.role]}`;
+  $('uSel').innerHTML=S.users.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${ROLE[x.role]}</option>`).join('');$('uSel').value=u?.id||'';
   if(!can.users())return;
   const dir=role()==='director',ss=scopeSchools(),gs=scopeGroups(),ks=gs.flatMap(g=>kidsIn(g.id).map(k=>({k,g})));
   [...$('uRole').options].forEach(o=>o.hidden=dir&&!['tutor','profesor'].includes(o.value));
@@ -511,44 +569,211 @@ function renderUsers(){
     :r==='tutor'?`<label>Niños a su cargo</label>${chk('uKids',ks.map(({k,g})=>[k.id,`${avatar(k.avatar,24)} ${esc(k.name)} <span class="muted">(${esc(g.name)})</span>`]),edit?.kidIds||[])}`
     :'<p class="muted">El administrador ve y gestiona toda la app.</p>';
   const visible=S.users.filter(x=>!dir||(x.role==='profesor'&&(x.groupIds||[]).some(id=>gs.some(g=>g.id===id)))||(x.role==='tutor'&&(x.kidIds||[]).some(id=>ks.some(o=>o.k.id===id)))||x.id===u.id);
+  $('uEmailBox').hidden=CLOUD;$('uNote').hidden=CLOUD;$('uSave').textContent=$('uId').value?'Guardar cambios':CLOUD?'Crear código de invitación':'Agregar usuario';
+  $('invList').innerHTML=CLOUD&&S.invites?.length?`<h3 style="margin:0 0 6px">Códigos pendientes</h3>`+S.invites.filter(i=>!i.used_by).map(i=>`<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(i.code)}</strong> · ${esc(i.name)}<div class="muted">${ROLE[i.role]}</div></div><button type="button" class="ghost" data-di="${esc(i.code)}">Anular</button></div>`).join('')+'<div style="height:16px"></div>':'';
   $('uList').innerHTML=['admin','director','profesor','tutor'].map(rl=>{const xs=visible.filter(x=>x.role===rl);if(!xs.length)return '';return `<h3 style="margin:14px 0 6px">${ROLE[rl]}</h3>`+xs.map(x=>{const sc=x.role==='director'?esc(school(x.schoolId)?.name||'Sin centro'):x.role==='profesor'?(x.groupIds||[]).map(id=>esc(groupOf(id)?.name||'')).join(', ')||'Sin grupos':x.role==='tutor'?(x.kidIds||[]).map(id=>esc(kidOf(id)?.name||'')).join(', ')||'Sin niños':'Toda la app';return `<div class="row leaf" style="justify-content:space-between"><div><strong>${esc(x.name)}</strong>${x.id===u.id?' <span class="pill mod">tú</span>':''}<div class="muted">${sc}</div></div><button type="button" class="ghost" data-eu="${esc(x.id)}">Editar</button></div>`}).join('')}).join('');
 }
 function applyRole(){
-  const show={registrar:can.register(),semana:can.week(),perfiles:role()!=='director',centros:can.centros(),observar:can.observe(),catalogo:true,exportar:can.exportar(),usuarios:can.users()};
+  const show={panel:can.panel(),registrar:can.register(),semana:can.week(),perfiles:role()!=='director',centros:can.centros(),observar:can.observe(),catalogo:true,exportar:can.exportar(),usuarios:can.users()};
   document.querySelectorAll('#tabs a').forEach(a=>a.hidden=!show[a.getAttribute('href').slice(1)]);
   return show;
 }
-function renderAll(){renderUsers();applyRole();renderCtx();renderReg();renderWeek();renderProfiles();renderCentros();renderObs()}
+function renderAll(){$('regNote').textContent=CLOUD?'Guardado en la nube: el director y los encargados lo ven al instante según su rol.':'Modo demostración: los datos se guardan solo en este navegador.';renderUsers();applyRole();renderCtx();renderReg();renderQuick();renderWeek();renderProfiles();renderCentros();renderObs()}
+
+/* --- registro rápido --- */
+let lastSaved=null;
+function renderQuick(){
+  const g=G(),q=$('quick');if(!g||!can.register()){q.innerHTML='';$('rTop').innerHTML='';return}
+  const mine=S.entries.filter(e=>e.groupId===g.id).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
+  const last=mine[0],cnt={};mine.slice(0,40).forEach(e=>cnt[e.game]=(cnt[e.game]||0)+1);
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+  ['mejenga','congelados','cuerda'].forEach(x=>{if(top.length<3&&!top.includes(x))top.push(x)});
+  $('rTop').innerHTML=top.map(id=>`<button type="button" data-top="${id}" aria-pressed="${$('rGame').value===id}">${esc(GAME[id].name)}</button>`).join('');
+  const done=S.entries.some(e=>e.groupId===g.id&&e.date===today);
+  q.innerHTML=(last?`<div class="row" style="justify-content:space-between"><div><strong>Un toque</strong><div class="muted">Hoy, ${esc(GAME[last.game]?.name||'')} · ${last.min} min · todos jugaron${done?' · ya hay un recreo hoy':''}</div></div><button type="button" id="qSame">Guardar igual que el último</button></div>`:'<div class="muted">Elige juego y minutos, toca a quien no jugó y guarda. Después podrás repetir el último recreo con un toque.</div>')
+    +(lastSaved?`<div class="row" style="justify-content:space-between;margin-top:8px"><span class="good">Guardado: ${esc(GAME[lastSaved.game]?.name||'')} · ${lastSaved.min} min</span><button type="button" class="ghost" id="qUndo">Deshacer</button></div>`:'');
+  document.querySelectorAll('#rMinChips button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.min===+$('rMin').value)));
+}
+
+/* --- capa de datos: demostración (navegador) o nube (Supabase) --- */
+const ok=async p=>{const {data,error}=await p;if(error)throw error;return data};
+async function act(fn,msg){try{await fn();save();renderAll();if(msg)toast(msg)}catch(e){toast('No se pudo guardar: '+(e.message||e))}}
+const mapEntry=r=>({id:r.id,groupId:r.group_id,date:r.date,game:r.game,min:r.minutes,absent:r.absent||[]});
+const mapKid=r=>({id:r.id,name:r.name,age:r.age,avatar:r.avatar,groupId:r.group_id,consent:r.consent,active:r.active});
+const db={
+  async addEntry(e){if(CLOUD){const r=await ok(sb.from('recesses').insert({group_id:e.groupId,date:e.date,game:e.game,minutes:e.min,absent:e.absent}).select().single());await ok(sb.from('rest_days').delete().match({group_id:e.groupId,date:e.date}));e=mapEntry(r)}else e.id=uid();
+    S.entries.push(e);S.rest=S.rest.filter(r=>!(r.groupId===e.groupId&&r.date===e.date));return e},
+  async delEntry(id){if(CLOUD)await ok(sb.from('recesses').delete().eq('id',id));S.entries=S.entries.filter(e=>e.id!==id)},
+  async addRest(gid,date){if(S.rest.some(r=>r.groupId===gid&&r.date===date))return;if(CLOUD)await ok(sb.from('rest_days').insert({group_id:gid,date}));S.rest.push({groupId:gid,date})},
+  async addKid(k){if(CLOUD){k=mapKid(await ok(sb.from('kids').insert({group_id:k.groupId,name:k.name,age:k.age,avatar:k.avatar}).select().single()))}else k.id=uid();S.kids.push(k);return k},
+  async updKid(k,d){if(CLOUD){
+      if(!can.editKids()){if('consent' in d)await ok(sb.rpc('set_kid_consent',{p_kid:k.id,p_consent:d.consent}));if('avatar' in d)await ok(sb.rpc('set_kid_avatar',{p_kid:k.id,p_avatar:d.avatar}))}
+      else{const row={};if('name' in d)row.name=d.name;if('age' in d)row.age=d.age;if('avatar' in d)row.avatar=d.avatar;if('groupId' in d)row.group_id=d.groupId;if('active' in d)row.active=d.active;if('consent' in d){row.consent=d.consent;row.consent_at=d.consent?new Date().toISOString():null}
+        await ok(sb.from('kids').update(row).eq('id',k.id))}}
+    Object.assign(k,d)},
+  async saveSchool(id,d){if(CLOUD){const r=id?await ok(sb.from('schools').update(d).eq('id',id).select().single()):await ok(sb.from('schools').insert(d).select().single());d={...d,id:r.id}}else d.id=id||uid();
+    const x=school(d.id);if(x)Object.assign(x,d);else S.schools.push(d);return d.id},
+  async saveGroup(id,d){if(CLOUD){const row={name:d.name,school_id:d.schoolId,mascot:d.mascot};const r=id?await ok(sb.from('groups').update(row).eq('id',id).select().single()):await ok(sb.from('groups').insert(row).select().single());d={...d,id:r.id}}else d.id=id||uid();
+    const x=groupOf(d.id);if(x)Object.assign(x,d);else S.groups.push(d);return d.id},
+  async addObs(o){if(CLOUD){const r=await ok(sb.from('observations').insert({group_id:o.groupId,date:o.date,zone:o.zone,sed:o.sed,walk:o.walk,vig:o.vig}).select().single());o.id=r.id}else o.id=uid();S.obs.push(o)}
+};
+async function loadCloud(user){
+  const prof=await ok(sb.from('profiles').select('*').eq('id',user.id).maybeSingle());
+  if(!prof)return false;
+  const since=addDays(monday(today),-7*26);
+  const isStaff=['admin','director'].includes(prof.role);
+  const [sc,gr,kd,rc,rd,ob,pf,tg,tk,inv]=await Promise.all([
+    ok(sb.from('schools').select('*').order('name')),ok(sb.from('groups').select('*').order('name')),ok(sb.from('kids').select('*').order('name')),
+    ok(sb.from('recesses').select('*').gte('date',since)),ok(sb.from('rest_days').select('*').gte('date',since)),ok(sb.from('observations').select('*').gte('date',since)),
+    ok(sb.from('profiles').select('*')),ok(sb.from('teacher_groups').select('*')),ok(sb.from('tutor_kids').select('*')),
+    isStaff?ok(sb.from('invitations').select('*').is('used_by',null).order('created_at',{ascending:false})):Promise.resolve([])]);
+  S={v:3,session:user.id,
+    schools:sc.map(r=>({id:r.id,name:r.name,kind:r.kind,canton:r.canton||''})),
+    groups:gr.map(r=>({id:r.id,name:r.name,schoolId:r.school_id,mascot:r.mascot})),
+    kids:kd.map(mapKid),entries:rc.map(mapEntry),rest:rd.map(r=>({groupId:r.group_id,date:r.date})),
+    obs:ob.map(r=>({id:r.id,groupId:r.group_id,date:r.date,zone:r.zone,sed:r.sed,walk:r.walk,vig:r.vig})),
+    users:pf.map(p=>({id:p.id,name:p.name,email:p.email,role:p.role,schoolId:p.school_id,groupIds:tg.filter(t=>t.user_id===p.id).map(t=>t.group_id),kidIds:tk.filter(t=>t.user_id===p.id).map(t=>t.kid_id)})),
+    invites:inv,counts:{}};
+  if(prof.role==='director'){const d=await ok(sb.rpc('school_dashboard',{p_school:prof.school_id,p_last_monday:monday(today),p_weeks:1}));d.forEach(r=>S.counts[r.group_id]=r.kids)}
+  return true;
+}
+
+/* --- panel del director y del MEP --- */
+let panelTok=0,panelRows=[];
+async function panelData(sid,weeks){
+  const last=monday(today);
+  if(CLOUD){const ids=sid==='*'?scopeSchools().map(s=>s.id):[sid];const out=[];
+    for(const id of ids){const d=await ok(sb.rpc('school_dashboard',{p_school:id,p_last_monday:last,p_weeks:weeks}));d.forEach(r=>out.push({school:id,group:r.group_id,name:r.group_name,ws:r.week_start,kids:r.kids,act:+r.active_day_avg||0,days:r.school_days,rec:r.recesses,part:r.participation==null?null:+r.participation}))}
+    return out}
+  const out=[],gs=scopeGroups().filter(g=>sid==='*'||g.schoolId===sid);
+  gs.forEach(g=>{for(let w=0;w<weeks;w++){const ws=addDays(last,-7*w),wk=week(g.id,ws),n=kidsIn(g.id).length,rs=S.entries.filter(e=>e.groupId===g.id&&e.date>=ws&&e.date<=addDays(ws,6));
+    out.push({school:g.schoolId,group:g.id,name:g.name,ws,kids:n,act:wk.avgDay,days:wk.schoolDays,rec:rs.length,part:n&&rs.length?1-rs.reduce((a,e)=>a+e.absent.length,0)/rs.length/n:null})}});
+  return out;
+}
+async function renderPanel(){
+  if(!can.panel())return;
+  const ss=scopeSchools(),sel=$('dSchool'),prev=sel.value;
+  sel.innerHTML=(role()==='admin'&&ss.length>1?'<option value="*">Todos los centros</option>':'')+ss.map(s=>`<option value="${esc(s.id)}">${esc(s.kind)} ${esc(s.name)}</option>`).join('');
+  if([...sel.options].some(o=>o.value===prev))sel.value=prev;else if(ss.some(s=>s.id===curSchool))sel.value=curSchool;
+  const sid=sel.value,weeks=+$('dWeeks').value,tok=++panelTok;
+  if(!sid){$('dKpis').innerHTML='<p class="muted">Sin centros todavía.</p>';$('dTable').innerHTML='';$('dChart').innerHTML='';return}
+  let rows;try{rows=await panelData(sid,weeks)}catch(e){return toast('Error: '+e.message)}
+  if(tok!==panelTok)return;
+  panelRows=rows;
+  const pub=rows.filter(r=>r.kids>=5),wsList=[...new Set(rows.map(r=>r.ws))].sort();
+  const wAvg=ws=>{const rs=pub.filter(r=>r.ws===ws),n=rs.reduce((a,r)=>a+r.kids,0);return n?rs.reduce((a,r)=>a+r.act*r.kids,0)/n:null};
+  const series=wsList.map(ws=>({ws,v:wAvg(ws)}));
+  const cur=series.at(-1),prevW=series.at(-2);
+  const lastFull=[...series].reverse().find(s=>s.v>0)||cur;
+  const groupsN=new Set(pub.map(r=>r.group)).size,kidsN=[...new Map(pub.map(r=>[r.group,r.kids])).values()].reduce((a,b)=>a+b,0);
+  const daysPct=pub.length?pub.reduce((a,r)=>a+r.days,0)/(pub.length*5)*100:0;
+  const parts=pub.filter(r=>r.part!=null),part=parts.length?parts.reduce((a,r)=>a+r.part,0)/parts.length*100:null;
+  const sName=sid==='*'?'todos los centros':(school(sid)?.name||'');
+  $('dTitle').textContent=`Panel de ${sName}`;
+  $('dKpis').innerHTML=[
+    [lastFull&&lastFull.v!=null?fmt(lastFull.v,0):'–',`minutos activos por niño al día · semana del ${lastFull?nice(lastFull.ws):'–'}`],
+    [lastFull&&lastFull.v!=null?fmt(lastFull.v/GOAL*100,0)+' %':'–','de la meta diaria de 60 que aporta el recreo'],
+    [fmt(daysPct,0)+' %',`días escolares con registro (${weeks} semanas)`],
+    [part==null?'–':fmt(part,0)+' %','participación promedio en los recreos'],
+    [`${groupsN} · ${kidsN}`,'grupos publicables · niños']
+  ].map(([v,l])=>`<div class="kpi"><b>${v}</b><span class="muted">${l}</span></div>`).join('');
+  drawTrend(series);
+  const groups=[...new Map(rows.map(r=>[r.group,{id:r.group,name:r.name,school:r.school,kids:r.kids}])).values()];
+  const cell=v=>{const t=Math.min(1,v/GOAL);return `<span style="background:rgba(255,201,60,${(0.15+t*0.85).toFixed(2)});color:${t>0.55?'#3a2a00':'inherit'}">${fmt(v,0)}</span>`};
+  $('dTable').className='heat';
+  $('dTable').innerHTML=`<thead><tr><th>Grupo</th>${sid==='*'?'<th>Centro</th>':''}<th class="n">Niños</th>${wsList.map(ws=>`<th class="n">${nice(ws)}</th>`).join('')}<th class="n">Días con registro</th></tr></thead><tbody>`+
+    (groups.length?groups.map(g=>{const rs=rows.filter(r=>r.group===g.id);const hide=g.kids<5;
+      return `<tr><td><strong>${esc(g.name)}</strong></td>${sid==='*'?`<td>${esc(school(g.school)?.name||'')}</td>`:''}<td class="n">${g.kids}</td>${wsList.map(ws=>{const r=rs.find(x=>x.ws===ws);return `<td class="c">${hide?'<span class="muted">oculto</span>':r?cell(r.act):'–'}</td>`}).join('')}<td class="n">${hide?'–':fmt(rs.reduce((a,r)=>a+r.days,0)/(rs.length*5)*100,0)+' %'}</td></tr>`}).join(''):`<tr><td colspan="${wsList.length+3}" class="muted">Sin grupos todavía.</td></tr>`)+'</tbody>';
+}
+let lastSeries=[];
+function drawTrend(series){lastSeries=series;
+  const box=$('dChart'),W=box.clientWidth||600,H=box.clientHeight||260,L=40,R=30,T=16,B=30;
+  const max=Math.max(GOAL,...series.map(s=>s.v||0))*1.1,X=i=>L+(series.length<2?0.5:i/(series.length-1))*(W-L-R),Y=v=>T+(1-v/max)*(H-T-B);
+  const pts=series.map((s,i)=>s.v==null?null:[X(i),Y(s.v)]);
+  const path=pts.filter(Boolean).map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  const ticks=[0,20,40,60].filter(t=>t<=max);
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tendencia semanal de minutos activos">${ticks.map(t=>`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)" ${t===GOAL?'stroke-dasharray="5 5" stroke-width="1.5"':''}/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end" font-size="12" fill="var(--soft)">${t}</text>`).join('')}
+  <path d="${path}" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round"/>${pts.map((p,i)=>p?`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="var(--sun)" stroke="var(--brand)" stroke-width="2"/>`:'').join('')}
+  ${series.map((s,i)=>W<520&&i%2&&i!==series.length-1?'':`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--soft)">${nice(s.ws)}</text>`).join('')}
+  <text x="${W-R}" y="${Y(GOAL)-6}" text-anchor="end" font-size="12" fill="var(--soft)">meta 60</text></svg>`;
+}
+
+/* --- inicio de sesión --- */
+const CFG={url:'https://cjmdayjuzzbousbjiemt.supabase.co',key:'sb_publishable_qJtv6abTKIBePYrrHEdfzA_TVYajzYr'};
+const params=new URLSearchParams(location.search);
+const cloudPossible=()=>!!window.supabase&&(/github\.io$/.test(location.hostname)||params.has('nube'));
+let loginMode='in';
+function setLoginMode(m){loginMode=m;document.querySelectorAll('[data-lm]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lm===m)));
+  $('lNameBox').hidden=m==='in';$('lCodeBox').hidden=m!=='code';$('lErr').textContent='';
+  $('lTitle').textContent=m==='in'?'Entrar':m==='code'?'Crear cuenta con código':'Crear la cuenta de administrador';
+  $('lGo').textContent=m==='in'?'Entrar':'Crear cuenta';$('lPass').autocomplete=m==='in'?'current-password':'new-password';
+  $('lHelp').textContent=m==='code'?'El código te lo da el administrador, el director o el profesor. Define aquí tu correo y una contraseña de al menos 6 caracteres.':m==='admin'?'Solo funciona una vez: la primera persona que lo use queda como administrador de toda la plataforma.':'';
+  $('lName').required=m!=='in';$('lCode').required=m==='code'}
+function showOnly(view){document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+view);document.querySelector('.ctx').hidden=true;$('tabs').hidden=true}
+async function showLogin(msg){showOnly('login');$('whoDemo').hidden=true;$('whoCloud').hidden=true;
+  try{const {data}=await sb.rpc('has_admin');$('lmAdmin').hidden=!!data}catch(e){}
+  setLoginMode(msg==='code'?'code':'in');if(msg&&msg!=='code')$('lErr').textContent=msg}
+async function enterCloud(){
+  const {data:{user}}=await sb.auth.getUser();if(!user)return showLogin();
+  try{if(!await loadCloud(user))return showLogin('code')}catch(e){return showLogin('No se pudieron cargar los datos: '+e.message)}
+  CLOUD=true;$('tabs').hidden=false;curSchool=curGroup=curKid='';renderAll();route();
+}
+function startDemo(){CLOUD=false;S=load();if(!S.users?.length){S.users=[{id:'u-admin',name:'Administrador',role:'admin'}];S.session='u-admin'}
+  $('tabs').hidden=false;$('goCloud').hidden=!cloudPossible();curSchool=curGroup=curKid='';renderAll();route()}
+$('fLogin').addEventListener('submit',async ev=>{ev.preventDefault();const email=$('lEmail').value.trim(),password=$('lPass').value,name=$('lName').value.trim(),code=$('lCode').value.trim();
+  $('lErr').textContent='';$('lGo').disabled=true;
+  try{
+    const {data:cur}=await sb.auth.getSession();
+    if(loginMode==='in'||cur.session?.user?.email===email){const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
+    else{const {data,error}=await sb.auth.signUp({email,password});
+      if(error){if(/registered/i.test(error.message)){const r=await sb.auth.signInWithPassword({email,password});if(r.error)throw new Error('Ese correo ya tiene cuenta; revisa la contraseña')}else throw error}
+      else if(!data.session)throw new Error('La cuenta se creó, pero Supabase pide confirmar el correo. El administrador debe desactivar «Confirm email» en Supabase (Authentication).')}
+    if(loginMode==='code'){const {error}=await sb.rpc('redeem_invitation',{p_code:code,p_name:name});if(error)throw error}
+    if(loginMode==='admin'){const {error}=await sb.rpc('claim_first_admin',{p_name:name});if(error)throw error}
+    await enterCloud();
+  }catch(e){$('lErr').textContent=/Invalid login/i.test(e.message)?'Correo o contraseña incorrectos':e.message}finally{$('lGo').disabled=false}});
+document.querySelector('.seg').addEventListener('click',ev=>{const b=ev.target.closest('[data-lm]');if(b)setLoginMode(b.dataset.lm)});
+$('lDemo').addEventListener('click',()=>{try{sessionStorage.setItem('cm-demo','1')}catch(e){}startDemo()});
+$('goCloud').addEventListener('click',()=>{try{sessionStorage.removeItem('cm-demo')}catch(e){}if(!sb)sb=window.supabase.createClient(CFG.url,CFG.key);showLogin()});
+$('logout').addEventListener('click',async()=>{await sb.auth.signOut();CLOUD=false;S={v:3,users:[],session:'',schools:[],groups:[],kids:[],entries:[],rest:[],obs:[]};showLogin()});
 
 /* --- eventos --- */
 $('rGame').innerHTML=CAT.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
 $('rDate').value=today;$('oDate').value=today;
 $('cSchool').addEventListener('change',()=>{curSchool=$('cSchool').value;curGroup='';absent=[];lastLit=-1;renderAll()});
 $('cGroup').addEventListener('change',()=>{curGroup=$('cGroup').value;absent=[];lastLit=-1;renderAll()});
-$('rGame').addEventListener('change',renderReg);
+$('rGame').addEventListener('change',()=>{renderReg();renderQuick()});
+$('rTop').addEventListener('click',ev=>{const b=ev.target.closest('[data-top]');if(!b)return;$('rGame').value=b.dataset.top;renderReg();renderQuick()});
+$('rMinChips').addEventListener('click',ev=>{const b=ev.target.closest('[data-min]');if(!b)return;$('rMin').value=b.dataset.min;renderQuick()});
+$('rMin').addEventListener('input',renderQuick);
 $('rKids').addEventListener('click',ev=>{const b=ev.target.closest('.kid');if(!b)return;const id=b.dataset.id;absent=absent.includes(id)?absent.filter(a=>a!==id):[...absent,id];renderReg()});
+$('quick').addEventListener('click',ev=>{const g=G();if(!g)return;
+  if(ev.target.id==='qSame'){const last=S.entries.filter(e=>e.groupId===g.id).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id))[0];if(!last)return;
+    act(async()=>{lastSaved=await db.addEntry({groupId:g.id,date:today,game:last.game,min:last.min,absent:[]})},'Recreo guardado')}
+  if(ev.target.id==='qUndo'&&lastSaved){const id=lastSaved.id;act(async()=>{await db.delEntry(id);lastSaved=null},'Registro deshecho')}});
 $('fReg').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g||!kidsIn(g.id).length)return toast('Primero agrega niños al grupo');const min=Math.round(+$('rMin').value);if(!(min>0&&min<=120))return toast('Minutos entre 1 y 120');
-  const date=$('rDate').value;S.entries.push({id:uid(),groupId:g.id,date,game:$('rGame').value,min,absent:absent.filter(a=>kidsIn(g.id).some(k=>k.id===a))});S.rest=S.rest.filter(r=>!(r.groupId===g.id&&r.date===date));absent=[];save();renderAll();toast('Recreo guardado')});
-$('rRest').addEventListener('click',()=>{const g=G();if(!g)return;const date=$('rDate').value;if(!S.rest.some(r=>r.groupId===g.id&&r.date===date))S.rest.push({groupId:g.id,date});save();renderAll();toast('Día marcado sin recreo')});
-$('tRecent').addEventListener('click',ev=>{const id=ev.target.dataset?.del;if(!id)return;S.entries=S.entries.filter(e=>e.id!==id);save();renderAll();toast('Registro borrado')});
+  const e={groupId:g.id,date:$('rDate').value,game:$('rGame').value,min,absent:absent.filter(a=>kidsIn(g.id).some(k=>k.id===a))};
+  act(async()=>{lastSaved=await db.addEntry(e);absent=[]},'Recreo guardado')});
+$('rRest').addEventListener('click',()=>{const g=G();if(!g)return;act(()=>db.addRest(g.id,$('rDate').value),'Día marcado sin recreo')});
+$('tRecent').addEventListener('click',ev=>{const id=ev.target.dataset?.del;if(!id)return;act(async()=>{await db.delEntry(id);if(lastSaved?.id===id)lastSaved=null},'Registro borrado')});
 $('wPrev').addEventListener('click',()=>{wStart=addDays(wStart,-7);lastLit=-1;renderWeek();renderProfiles()});
 $('wNext').addEventListener('click',()=>{wStart=addDays(wStart,7);lastLit=-1;renderWeek();renderProfiles()});
 $('pList').addEventListener('click',ev=>{const b=ev.target.closest('[data-k]');if(!b)return;curKid=b.dataset.k;renderProfiles();if(innerWidth<700)$('pCard').scrollIntoView({behavior:'smooth'})});
-$('pAvatar').addEventListener('click',()=>{const k=kidOf(curKid);if(!k)return;k.avatar=(k.avatar+1)%AV.length;save();renderProfiles();renderReg()});
+$('pAvatar').addEventListener('click',()=>{const k=kidOf(curKid);if(!k)return;act(()=>db.updKid(k,{avatar:(k.avatar+1)%AV.length}))});
 $('fKid').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g)return;const name=$('nName').value.trim(),age=Math.round(+$('nAge').value);if(!name)return;if(!(age>=6&&age<=17))return toast('Edad entre 6 y 17 años');
-  const k={id:uid(),name,age,avatar:Math.floor(Math.random()*AV.length),groupId:g.id,consent:false,active:true};S.kids.push(k);curKid=k.id;save();$('nName').value='';renderAll();toast('Perfil creado')});
+  act(async()=>{const k=await db.addKid({name,age,avatar:Math.floor(Math.random()*AV.length),groupId:g.id,consent:false,active:true});curKid=k.id;$('nName').value=''},'Perfil creado')});
 $('fEdit').addEventListener('submit',ev=>{ev.preventDefault();const k=kidOf(curKid);if(!k)return;const age=Math.round(+$('eAge').value);if(!(age>=6&&age<=17))return toast('Edad entre 6 y 17 años');
-  k.consent=$('eConsent').checked;if(!can.editKids()){save();renderAll();return toast('Consentimiento guardado')}
-  k.name=$('eName').value.trim()||k.name;k.age=age;
-  const ng=$('eGroup').value;if(ng!==k.groupId){k.groupId=ng;curGroup=ng;curSchool=groupOf(ng).schoolId}save();renderAll();toast('Perfil guardado')});
-$('eOff').addEventListener('click',()=>{const k=kidOf(curKid);if(!k)return;k.active=false;curKid='';save();renderAll();toast('Niño dado de baja; su historial se conserva')});
+  if(!can.editKids())return act(()=>db.updKid(k,{consent:$('eConsent').checked}),'Consentimiento guardado');
+  const d={name:$('eName').value.trim()||k.name,age,consent:$('eConsent').checked,groupId:$('eGroup').value};
+  act(async()=>{await db.updKid(k,d);if(d.groupId!==curGroup){curGroup=d.groupId;curSchool=groupOf(d.groupId).schoolId}},'Perfil guardado')});
+$('eOff').addEventListener('click',()=>{const k=kidOf(curKid);if(!k)return;act(async()=>{await db.updKid(k,{active:false});curKid=''},'Niño dado de baja; su historial se conserva')});
 function resetSchool(){$('sId').value='';$('sName').value='';$('sCanton').value='';$('sKind').value='Escuela';$('sSave').textContent='Agregar centro'}
 function resetGroup(){$('gId').value='';$('gName').value='';mascotSel=3;$('gSave').textContent='Agregar grupo';renderCentros()}
 $('fSchool').addEventListener('submit',ev=>{ev.preventDefault();const d={name:$('sName').value.trim(),kind:$('sKind').value,canton:$('sCanton').value.trim()};const id=$('sId').value;
-  if(id)Object.assign(school(id),d);else{const s={id:uid(),...d};S.schools.push(s);curSchool=s.id;curGroup=''}save();resetSchool();renderAll();toast('Centro guardado')});
+  act(async()=>{const nid=await db.saveSchool(id,d);if(!id){curSchool=nid;curGroup=''}resetSchool()},'Centro guardado')});
 $('sNew').addEventListener('click',resetSchool);
 $('fGroup').addEventListener('submit',ev=>{ev.preventDefault();if(!$('gSchool').value)return toast('Primero agrega una escuela o colegio');const d={name:$('gName').value.trim(),schoolId:$('gSchool').value,mascot:mascotSel};const id=$('gId').value;
-  if(id)Object.assign(groupOf(id),d);else{const g={id:uid(),...d};S.groups.push(g);curGroup=g.id}curSchool=d.schoolId;save();resetGroup();renderAll();toast('Grupo guardado')});
+  act(async()=>{const nid=await db.saveGroup(id,d);curGroup=nid;curSchool=d.schoolId;if(CLOUD&&role()==='director')S.counts[nid]=S.counts[nid]||0;resetGroup()},'Grupo guardado')});
 $('gNew').addEventListener('click',resetGroup);
 $('gMascot').addEventListener('click',ev=>{const b=ev.target.closest('[data-m]');if(!b)return;mascotSel=+b.dataset.m;renderCentros()});
 $('tree').addEventListener('click',ev=>{const s=ev.target.dataset?.es,g=ev.target.dataset?.eg;
@@ -556,9 +781,11 @@ $('tree').addEventListener('click',ev=>{const s=ev.target.dataset?.es,g=ev.targe
   if(g){const x=groupOf(g);$('gId').value=x.id;$('gName').value=x.name;mascotSel=x.mascot??3;renderCentros();$('gSchool').value=x.schoolId;$('gSave').textContent='Guardar cambios';$('gName').focus()}});
 $('uSel').addEventListener('change',()=>{S.session=$('uSel').value;curKid='';curSchool='';curGroup='';absent=[];lastLit=-1;save();renderAll();route();toast('Ahora entras como '+ROLE[role()].toLowerCase())});
 $('uRole').addEventListener('change',renderUsers);
-function resetUser(){$('uId').value='';$('uName').value='';$('uEmail').value='';$('uRole').value='tutor';$('uTitle').textContent='Nuevo usuario';$('uSave').textContent='Agregar usuario';$('uDel').hidden=true;renderUsers()}
+function resetUser(){$('uId').value='';$('uName').value='';$('uEmail').value='';$('uRole').value='tutor';$('uTitle').textContent=CLOUD?'Invitar a una persona':'Nuevo usuario';$('uDel').hidden=true;renderUsers()}
 $('uNew').addEventListener('click',resetUser);
-$('uList').addEventListener('click',ev=>{const id=ev.target.dataset?.eu;if(!id)return;const x=S.users.find(u=>u.id===id);$('uId').value=x.id;$('uName').value=x.name;$('uEmail').value=x.email||'';$('uRole').value=x.role;$('uTitle').textContent='Editar usuario';$('uSave').textContent='Guardar cambios';$('uDel').hidden=x.id===S.session;renderUsers();$('uName').focus()});
+$('uList').addEventListener('click',ev=>{const id=ev.target.dataset?.eu;if(!id)return;const x=S.users.find(u=>u.id===id);$('uId').value=x.id;$('uName').value=x.name;$('uEmail').value=x.email||'';$('uRole').value=x.role;$('uTitle').textContent='Editar usuario';$('uDel').hidden=x.id===S.session;renderUsers();$('uName').focus()});
+$('invList').addEventListener('click',ev=>{const c=ev.target.dataset?.di;if(!c)return;act(async()=>{await ok(sb.from('invitations').delete().eq('code',c));S.invites=S.invites.filter(i=>i.code!==c)},'Código anulado')});
+const appUrl=()=>location.origin+location.pathname;
 $('fUser').addEventListener('submit',ev=>{ev.preventDefault();const r=$('uRole').value;if(role()==='director'&&!['tutor','profesor'].includes(r))return toast('Un director solo agrega profesores y tutores');
   const d={name:$('uName').value.trim(),email:$('uEmail').value.trim(),role:r,schoolId:undefined,groupIds:undefined,kidIds:undefined};
   const vals=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value);
@@ -566,24 +793,42 @@ $('fUser').addEventListener('submit',ev=>{ev.preventDefault();const r=$('uRole')
   if(r==='profesor')d.groupIds=vals('uGroups');if(r==='tutor')d.kidIds=vals('uKids');
   const id=$('uId').value,x=S.users.find(u=>u.id===id);
   if(x&&x.role==='admin'&&r!=='admin'&&S.users.filter(u=>u.role==='admin').length<2)return toast('Debe quedar al menos un administrador');
-  if(x)Object.assign(x,d);else S.users.push({id:uid(),...d});save();resetUser();renderAll();toast('Usuario guardado')});
-$('uDel').addEventListener('click',()=>{const id=$('uId').value,x=S.users.find(u=>u.id===id);if(!x||x.id===S.session)return;if(x.role==='admin'&&S.users.filter(u=>u.role==='admin').length<2)return toast('Debe quedar al menos un administrador');S.users=S.users.filter(u=>u.id!==id);save();resetUser();renderAll();toast('Usuario eliminado')});
+  if(!CLOUD){if(x)Object.assign(x,d);else S.users.push({id:uid(),...d});save();resetUser();renderAll();return toast('Usuario guardado')}
+  if(x)return act(async()=>{await ok(sb.rpc('admin_update_user',{p_user:x.id,p_name:d.name,p_role:r,p_school:d.schoolId||null,p_groups:d.groupIds||[],p_kids:d.kidIds||[]}));Object.assign(x,d);resetUser()},'Usuario actualizado');
+  act(async()=>{const inv=await ok(sb.from('invitations').insert({name:d.name,role:r,school_id:r==='director'?d.schoolId:null,group_ids:d.groupIds||[],kid_ids:d.kidIds||[]}).select().single());
+    S.invites=[inv,...(S.invites||[])];$('invBox').hidden=false;$('invCode').textContent=inv.code;
+    $('invMsg').textContent=`Hola ${d.name}: te invito a Cazadora de METs como ${ROLE[r].toLowerCase()}. Entra a ${appUrl()}, toca «Tengo un código», escribe el código ${inv.code} y crea tu contraseña.`;resetUser()},'Código creado')});
+$('invCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('invMsg').textContent);toast('Mensaje copiado')}catch(e){toast('Selecciona el texto y cópialo')}});
+$('uDel').addEventListener('click',()=>{const id=$('uId').value,x=S.users.find(u=>u.id===id);if(!x||x.id===S.session)return;if(x.role==='admin'&&S.users.filter(u=>u.role==='admin').length<2)return toast('Debe quedar al menos un administrador');
+  if(CLOUD)return act(async()=>{await ok(sb.rpc('remove_user',{p_user:id}));S.users=S.users.filter(u=>u.id!==id);resetUser()},'Acceso eliminado');
+  S.users=S.users.filter(u=>u.id!==id);save();resetUser();renderAll();toast('Usuario eliminado')});
 $('xReset').addEventListener('click',()=>{$('xConfirm').hidden=false});
 $('xNo').addEventListener('click',()=>{$('xConfirm').hidden=true});
 $('xYes').addEventListener('click',()=>{S={v:3,users:[{id:'u-admin',name:'Administrador',role:'admin'}],session:'u-admin',schools:[],groups:[],kids:[],entries:[],rest:[],obs:[]};curSchool=curGroup=curKid='';save();$('xConfirm').hidden=true;renderAll();toast('Todo borrado')});
-$('fObs').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g)return;const n=id=>Math.max(0,Math.round(+$(id).value||0));const o={id:uid(),groupId:g.id,date:$('oDate').value,zone:$('oZone').value.trim()||'Patio',sed:n('oSed'),walk:n('oWalk'),vig:n('oVig')};if(!(o.sed+o.walk+o.vig))return toast('Cuenta al menos un niño');S.obs.push(o);save();renderObs();toast('Barrido guardado');['oSed','oWalk','oVig'].forEach(i=>$(i).value=0)});
-const csv=rows=>rows.map(r=>r.map(v=>{v=String(v);return /[",\n;]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}).join(',')).join('\n');
-$('xReg').addEventListener('click',()=>{const rows=[['fecha','centro','tipo','canton','grupo','nino_id','edad','banda_edad','juego','actividad_oficial','codigo','minutos','mety','intensidad','minutos_activos','mety_h']];
+$('fObs').addEventListener('submit',ev=>{ev.preventDefault();const g=G();if(!g)return;const n=id=>Math.max(0,Math.round(+$(id).value||0));const o={groupId:g.id,date:$('oDate').value,zone:$('oZone').value.trim()||'Patio',sed:n('oSed'),walk:n('oWalk'),vig:n('oVig')};if(!(o.sed+o.walk+o.vig))return toast('Cuenta al menos un niño');
+  act(async()=>{await db.addObs(o);['oSed','oWalk','oVig'].forEach(i=>$(i).value=0)},'Barrido guardado')});
+const csv=rows=>rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n;]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}).join(',')).join('\n');
+$('xReg').addEventListener('click',()=>{const rows=[['fecha','centro','tipo','ciudad','grupo','nino_id','edad','banda_edad','juego','actividad_oficial','codigo','minutos','mety','intensidad','minutos_activos','mety_h']];
   const okG=new Set(scopeGroups().map(g=>g.id));S.entries.forEach(e=>{const g=groupOf(e.groupId),s=g&&school(g.schoolId),gm=GAME[e.game];if(!g||!gm||!okG.has(g.id))return;S.kids.filter(k=>k.groupId===g.id).forEach(k=>{const c=kidEntry(k,e);if(!c)return;const b=band(k.age);rows.push([e.date,s?.name||'',s?.kind||'',s?.canton||'',g.name,k.id,k.age,BANDS[b],gm.name,gm.off,gm.code+(b+2),e.min,c.mety,level(c.mety)[0],c.active,c.metyh.toFixed(2)])})});
   $('xOut').value=csv(rows)});
 $('xObs').addEventListener('click',()=>{$('xOut').value=csv([['fecha','centro','grupo','zona','sedentarios','caminando','muy_activos','pct_muy_activos'],...S.obs.filter(o=>scopeGroups().some(g=>g.id===o.groupId)).map(o=>{const g=groupOf(o.groupId),t=o.sed+o.walk+o.vig;return [o.date,school(g?.schoolId)?.name||'',g?.name||'',o.zone,o.sed,o.walk,o.vig,t?(o.vig/t*100).toFixed(0):0]})])});
 $('xCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('xOut').value);toast('Copiado')}catch(e){$('xOut').select();toast('Selecciona y copia manualmente')}});
+$('dSchool').addEventListener('change',renderPanel);$('dWeeks').addEventListener('change',renderPanel);
+$('dCsv').addEventListener('click',async()=>{const t=csv([['semana','centro','grupo','ninos','min_activos_por_nino_dia','dias_con_registro','recreos','participacion'],...panelRows.filter(r=>r.kids>=5).map(r=>[r.ws,school(r.school)?.name||'',r.name,r.kids,r.act.toFixed(1),r.days,r.rec,r.part==null?'':(r.part*100).toFixed(0)])]);
+  $('dOut').hidden=false;$('dOut').value=t;try{await navigator.clipboard.writeText(t);toast('CSV copiado')}catch(e){$('dOut').select();toast('Selecciona y copia el CSV')}});
 
-const VIEWS=['registrar','semana','perfiles','centros','observar','catalogo','exportar','usuarios'];
-function route(){const show=applyRole();let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'';if(!show[v])v=VIEWS.find(x=>show[x]);VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});document.querySelector('.ctx').hidden=['catalogo','centros','usuarios'].includes(v)||role()==='tutor';if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);if(v==='semana'){lastLit=-1;renderWeek()}}
+const VIEWS=['panel','registrar','semana','perfiles','centros','observar','catalogo','exportar','usuarios'];
+function route(){if($('tabs').hidden)return;const show=applyRole();let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'';if(!show[v])v=['director'].includes(role())?'panel':VIEWS.find(x=>show[x]&&x!=='panel')||VIEWS.find(x=>show[x]);
+  document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
+  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.querySelector('.ctx').hidden=['catalogo','centros','usuarios','panel'].includes(v)||role()==='tutor';if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+  if(v==='semana'){lastLit=-1;renderWeek()}if(v==='panel')renderPanel()}
 window.addEventListener('hashchange',route);
-const mapObs=new ResizeObserver(()=>{if(!$('v-semana').hidden&&G()){const l=lastLit;lastLit=-1;drawMap(Math.max(0,l),G())}});mapObs.observe($('map'));
-renderCat();renderAll();route();
+const mapObs=new ResizeObserver(()=>{if(!$('v-semana').hidden&&G()){const l=lastLit;lastLit=-1;drawMap(Math.max(0,l),G())}if(!$('v-panel').hidden&&lastSeries.length)drawTrend(lastSeries)});mapObs.observe($('map'));mapObs.observe($('dChart'));
+renderCat();
+(async()=>{let demo=false;try{demo=sessionStorage.getItem('cm-demo')==='1'}catch(e){}
+  if(cloudPossible()&&!params.has('demo')&&!demo){sb=window.supabase.createClient(CFG.url,CFG.key);const {data}=await sb.auth.getSession();if(data.session)await enterCloud();else showLogin()}
+  else startDemo()})();
 }
 </script>
 </body>

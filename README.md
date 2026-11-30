@@ -5,7 +5,11 @@ Desde 2026-11-29 la app publicada en la raíz (`index.html`) es **Cazadora de ME
 - Abrir `index.html` en el navegador; no requiere servidor. Trae un grupo de ejemplo con datos ficticios.
 - Estructura: escuela o colegio → grupo → perfil de cada niño (nombre o código, edad, avatar, consentimiento del encargado e historial). Cada niño usa el METy de su propia banda de edad.
 - Usuarios con rol: administrador (toda la app), director (su centro, sin perfiles individuales), profesor (sus grupos) y padre o tutor (solo sus hijos). «Entrar como» simula el inicio de sesión.
-- Datos solo en el navegador (localStorage) por ahora; los datos de la versión anterior se migran solos. Para cuentas reales hace falta un servidor.
+- **Nube (Supabase, plan gratis):** en GitHub Pages la app pide iniciar sesión. Cada persona entra con correo y contraseña después de usar un código de invitación que crea el administrador o el director. La seguridad por rol vive en la base de datos (Row Level Security), no solo en la pantalla. Proyecto `cazadora-mets`.
+- **Modo demostración:** el botón «Probar la demostración» (o `?demo`) usa datos ficticios guardados solo en el navegador.
+- **Registro rápido:** «Guardar igual que el último» registra el recreo de hoy con un toque, con opción de deshacer; juegos frecuentes y minutos predefinidos.
+- **Panel:** para director, profesor y administrador: minutos activos por niño al día por semana, aporte a la meta de 60, días con registro, participación y CSV. Los grupos con menos de 5 niños se ocultan.
+- Nombres de juegos y avatares neutrales para uso internacional (Fútbol, Atrapadas, Quemados, Coatí, Tapir, Guacamaya).
 
 ## ABC Human (versión anterior)
 
